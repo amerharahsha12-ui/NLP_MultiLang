@@ -1,0 +1,7 @@
+{"version": "1.0", "data": [
+ {"title": "Berlin", "paragraphs": [
+   {"context": "Berlin ist die Hauptstadt Deutschlands.", "qas": [
+     {"id": "q1", "question": "ما هي عاصمة ألمانيا؟", "answers": [{"text": "Berlin", "answer_start": 0}]},
+     {"id": "q2", "question": "ما هي أكبر مدينة؟", "answers": [{"text": "Berlin", "answer_start": 0}]}]},
+   {"context": "Die Stadt hat 3,7 Millionen Einwohner.", "qas": [
+     {"id": "q3", "question": "كم عدد السكان؟", "answers": [{"text": "3,7 Millionen", "answer_start": 14}]}]}]}]}
