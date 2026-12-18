@@ -1,0 +1,130 @@
+{
+ "ocr": {
+  "EasyOCR (CRNN)": {
+   "ar": 0.166,
+   "de": 0.174,
+   "en": 0.495,
+   "sec": 3.9
+  },
+  "Qwen2.5-VL-3B-Instruct (VLM)": {
+   "ar": 1.0,
+   "de": 1.0,
+   "en": 0.437,
+   "sec": 9.7
+  },
+  "Tesseract (LSTM)": {
+   "ar": 0.268,
+   "de": 0.144,
+   "en": 0.484,
+   "sec": 1.8
+  },
+  "Tesseract (LSTM) + preprocessing": {
+   "ar": 0.265,
+   "de": 0.184,
+   "en": 0.475,
+   "sec": 4.3
+  }
+ },
+ "ner": {
+  "BiLSTM-CRF": {
+   "ar": 0.812,
+   "de": 0.794,
+   "en": 0.753
+  },
+  "CRF": {
+   "ar": 0.811,
+   "de": 0.78,
+   "en": 0.702
+  },
+  "XLM-RoBERTa-base": {
+   "ar": 0.862,
+   "de": 0.881,
+   "en": 0.827
+  },
+  "mBERT": {
+   "ar": 0.879,
+   "de": 0.897,
+   "en": 0.85
+  }
+ },
+ "ner_zero": {
+  "XLM-RoBERTa-base": {
+   "ar": 0.52,
+   "de": 0.727,
+   "en": 0.821
+  },
+  "mBERT": {
+   "ar": 0.415,
+   "de": 0.79,
+   "en": 0.848
+  }
+ },
+ "ret": {
+  "TF-IDF": {
+   "same": 0.492,
+   "cross": 0.12,
+   "cross_r5": 0.157
+  },
+  "TF-IDF + AR stem + stopwords": {
+   "same": 0.502,
+   "cross": 0.143,
+   "cross_r5": 0.182
+  },
+  "BM25": {
+   "same": 0.523,
+   "cross": 0.114,
+   "cross_r5": 0.15
+  },
+  "BM25 + AR stem": {
+   "same": 0.545,
+   "cross": 0.115,
+   "cross_r5": 0.15
+  },
+  "Word2Vec CBOW": {
+   "same": 0.01,
+   "cross": 0.002,
+   "cross_r5": 0.003
+  },
+  "Word2Vec Skip-gram": {
+   "same": 0.053,
+   "cross": 0.004,
+   "cross_r5": 0.006
+  },
+  "LaBSE": {
+   "same": 0.346,
+   "cross": 0.35,
+   "cross_r5": 0.458
+  },
+  "multilingual-e5-base": {
+   "same": 0.621,
+   "cross": 0.549,
+   "cross_r5": 0.666
+  },
+  "BGE-M3": {
+   "same": 0.628,
+   "cross": 0.611,
+   "cross_r5": 0.722
+  }
+ },
+ "qa": {
+  "Qwen2.5-3B-Instruct": {
+   "closed-book": 0.067,
+   "rag": 0.267,
+   "oracle": 0.437
+  },
+  "Qwen2.5-7B-Instruct": {
+   "closed-book": 0.099,
+   "rag": 0.372,
+   "oracle": 0.585
+  }
+ },
+ "qa_hit": 0.626,
+ "bge_r1_range": [
+  0.44,
+  0.64
+ ],
+ "bm25_ar": [
+  0.45,
+  0.52
+ ]
+}
