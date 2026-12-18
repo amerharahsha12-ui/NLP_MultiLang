@@ -7,3 +7,7 @@ pytesseract
 langdetect
 sentence-transformers
 faiss-cpu
+torch
+transformers
+accelerate
+bitsandbytes
