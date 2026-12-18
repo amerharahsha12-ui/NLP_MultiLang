@@ -1,59 +1,79 @@
-# Multilingual Document QA — العربية · English · Deutsch
+# AMNLP — Multilingual Document Intelligence (العربية · Deutsch · English)
 
-Course project (NLP, project-based learning). The system reads scanned official documents —
-invoices, receipts, government and university forms — written in **Arabic, English or German**,
-and answers questions about them in **any** of the three languages (e.g. ask in Arabic about a
-German form).
+Course project (NLP, project-based learning). **Purpose:** help people deal with official documents
+across Arabic, German and English — for example an Arabic speaker in Germany who receives a German
+form, or an office that receives Arabic letters. The system **reads** a scanned document (OCR),
+**extracts** its key information (named entities, dates, amounts, IBAN, …) and **answers questions**
+in the user's language about a document written in another language.
 
-## Pipeline
+Every component was chosen by a **comparison of classical methods and deep-learning models on real
+data** (no synthetic data).
+
+## System
 
 ```
-document image
-   │  OpenCV: grayscale → denoise → CLAHE contrast           idp_core/ocr_preprocessing.py
-   ▼
-OCR: Tesseract (ara+deu+eng) + language detection           idp_core/ocr.py
-   ▼
-clean text → word chunks (120 words, 20 overlap)            idp_core/text_preprocessing.py
-   ▼
-multilingual-e5-base embeddings → FAISS inner-product index idp_core/retrieval.py
-   ▼
-top-k chunks + question → Qwen2.5-7B-Instruct (4-bit)       idp_core/generation.py
-   ▼
-answer in the question's language + source chunks           idp_core/pipeline.py, app.py
+document image ─► OCR (Tesseract LSTM / EasyOCR CRNN / Qwen2.5-VL)        idp_core/ocr*.py
+               ─► language detection                                       idp_core/ocr.py
+               ─► extraction: XLM-RoBERTa NER + rule-based matchers        idp_core/extraction.py
+               ─► chunking ─► multilingual-e5 embeddings ─► FAISS          idp_core/retrieval.py
+               ─► Qwen2.5-Instruct answers in the question's language       idp_core/generation.py
+Gradio app: Read · Extract · Ask                                           app.py
 ```
 
-## Run on Kaggle (recommended)
+## Experiments (`experiments/`, one Kaggle notebook each)
 
-1. Create a notebook from `notebooks/kaggle_demo.ipynb` (File → Import Notebook).
-2. Settings: **Accelerator: GPU T4 x2**, **Internet: On**.
-3. Run All. The last cell prints a public `gradio.live` link to the demo.
+| # | Task | Compared | Real data | Metrics |
+|---|---|---|---|---|
+| 1 | OCR | Tesseract (LSTM) ± preprocessing, EasyOCR (CRNN), Qwen2.5-VL-3B | KITAB-Bench (AR), XFUND (DE), SROIE (EN) | CER, WER, s/page |
+| 2 | Named entities (IOB) | CRF (hand-crafted features), BiLSTM-CRF + char-CNN, mBERT, XLM-RoBERTa; zero-shot EN→AR/DE | WikiANN AR/DE/EN | precision, recall, F1 |
+| 3 | Retrieval | TF-IDF, BM25 (± Arabic ISRI stemming, stop words), Word2Vec CBOW / Skip-gram, LaBSE, multilingual-e5, BGE-M3 | MLQA, 9 language pairs | Recall@k, MRR@10 |
+| 4 | Answer generation | Qwen2.5-3B vs 7B × closed-book / RAG / gold context | MLQA, 9 language pairs | Exact Match, F1 |
 
-Use `Qwen/Qwen2.5-3B-Instruct` (set `LLM` in cell 5) if the GPU runs out of memory.
+Course topics covered: tokenization, stop words, stemming (Arabic ISRI), POS-style word features,
+NER with IOB tagging, rule-based matchers, Word2Vec (CBOW, Skip-gram), contextual embeddings,
+text similarity, TF-IDF, supervised learning.
+
+## Run on Kaggle
+
+1. Import a notebook from `notebooks/` (File → Import Notebook).
+2. Settings: **Accelerator: GPU T4 x2**, **Internet: On**. Run All.
+3. Each experiment writes CSV tables and figures to `results/<experiment>/` and a downloadable zip.
+
+| Notebook | What it does | Time on T4 |
+|---|---|---|
+| `exp1_ocr.ipynb` | OCR comparison | ≈ 45 min |
+| `exp2_ner.ipynb` | NER comparison, saves the app's NER model | ≈ 75 min |
+| `exp3_retrieval.ipynb` | Retrieval comparison | ≈ 40 min |
+| `exp4_qa.ipynb` | LLM answer comparison | ≈ 60 min |
+| `demo_app.ipynb` | Gradio app with a public link | ≈ 15 min |
 
 ## Run locally
 
 ```bash
-pip install -r requirements.txt          # plus Tesseract with Arabic + German language data
-python -m pytest -q                      # fast tests, no models needed
-python main.py samples/de/de_01.jpg "ما هو اسم مقدم الطلب؟"
-python app.py                            # Gradio demo
+pip install -r requirements.txt     # plus Tesseract with Arabic + German data for OCR
+python -m pytest -q                 # fast tests, no GPU or downloads
+python -m experiments.retrieval --quick
+python app.py
 ```
 
-## Data
+## Data (all real)
 
-Sample documents per language are in `samples/` (sources and licences in
-[samples/README.md](samples/README.md)): SROIE receipts (EN), XFUND forms (DE), synthetic Arabic
-tax invoices (AR). Re-download with `python scripts/get_samples.py`, and measure OCR quality with
-`python scripts/evaluate_ocr.py`.
+| Dataset | Use | Reference |
+|---|---|---|
+| KITAB-Bench, reviewed PDF→Markdown subset | Arabic OCR | Heakl et al., 2025 |
+| XFUND (German) | German OCR | Xu et al., ACL Findings 2022 |
+| SROIE | English OCR | Huang et al., ICDAR 2019 |
+| WikiANN | NER in AR/DE/EN | Pan et al., ACL 2017 |
+| MLQA | retrieval + QA across AR/DE/EN | Lewis et al., ACL 2020 |
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `idp_core/` | Pipeline modules (preprocessing, OCR, retrieval, generation, pipeline, evaluation) |
-| `app.py` | Gradio web demo |
-| `main.py` | Command-line demo |
-| `notebooks/kaggle_demo.ipynb` | End-to-end Kaggle notebook |
-| `scripts/` | Sample download and OCR evaluation |
-| `tests/` | Unit tests (`pytest`); `-m slow` runs tests that need real models |
-| `docs/` | Design, plan and project documentation |
+| `idp_core/` | Product pipeline: preprocessing, OCR, extraction, retrieval, generation |
+| `experiments/` | Data loaders, metrics, and the four experiments |
+| `notebooks/` | Kaggle notebooks (generated by `scripts/build_notebooks.py`) |
+| `results/` | Experiment outputs (CSV + figures) |
+| `samples/` | Real sample documents with ground truth |
+| `tests/` | `pytest` suite (runs without GPU) |
+| `docs/` | Design, plans, documentation |

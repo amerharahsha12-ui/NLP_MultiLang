@@ -232,6 +232,18 @@ def train_transformer(model_name: str, train: list[dict], eval_sets: dict[str, l
     return results
 
 
+def train_app_model(out_dir: str, model_name: str = "xlm-roberta-base", n_train: int = 6000, epochs: int = 2,
+                    loader=None) -> dict:
+    """Train (and save) the multilingual NER model used by the app's Extract tab."""
+    from experiments.data import LANGS, load_wikiann
+
+    loader = loader or load_wikiann
+    train = [s for l in LANGS for s in loader(l, "train", limit=n_train)]
+    random.Random(0).shuffle(train)
+    tests = {l: loader(l, "test", limit=1000) for l in LANGS}
+    return train_transformer(model_name, train, tests, out_dir, epochs=epochs, save=True)
+
+
 # ------------------------------------------------------------------ experiment
 def run(out_dir: str, quick: bool = False, n_train: int = 20000, n_test: int = 3000, loader=None) -> pd.DataFrame:
     from experiments.data import LANGS, load_wikiann

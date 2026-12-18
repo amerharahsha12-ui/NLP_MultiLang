@@ -48,3 +48,19 @@ def test_align_labels_first_subtoken_only():
     label2id = {"O": 0, "B-PER": 1, "I-PER": 2}
     word_ids = [None, 0, 0, 1, None]  # [CLS] Om ##ar lives [SEP]
     assert align_labels(word_ids, ["B-PER", "O"], label2id) == [-100, 1, -100, 0, -100]
+
+
+def test_train_app_model_uses_all_languages(monkeypatch, tmp_path):
+    import experiments.ner as ner
+
+    calls = {}
+
+    def fake_train(model_name, train, eval_sets, out_dir, epochs, save):
+        calls.update(model=model_name, n=len(train), langs=set(eval_sets), out=out_dir, save=save)
+        return {l: {"f1": 0.9} for l in eval_sets}
+
+    monkeypatch.setattr(ner, "train_transformer", fake_train)
+    loader = lambda lang, split, limit=None: toy(10 if split == "train" else 4, hash(lang) % 100)
+    res = ner.train_app_model(str(tmp_path / "m"), n_train=10, loader=loader)
+    assert calls["save"] and calls["n"] == 30 and calls["langs"] == {"ar", "de", "en"}
+    assert calls["model"] == "xlm-roberta-base" and res["ar"]["f1"] == 0.9
