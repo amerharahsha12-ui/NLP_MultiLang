@@ -49,3 +49,14 @@ def test_run_with_fakes(tmp_path):
              retriever_factory=TfidfRetriever)
     assert set(df["mode"]) == {"closed-book", "rag", "oracle"}
     assert (tmp_path / "qa_results.csv").exists() and (tmp_path / "qa_predictions.jsonl").exists()
+
+
+def test_closed_book_asks_for_answer_language():
+    msgs = qa_messages("ما هي عاصمة ألمانيا؟", None, answer_lang="de")
+    assert "Answer in German" in msgs[-1]["content"]
+
+
+def test_closed_book_evaluation_passes_context_language():
+    g = Oracle()
+    evaluate_qa(g, QUERIES[:1], CORPUS, mode="closed-book", answer_lang="en")
+    assert "Answer in English" in g.prompts[0]

@@ -53,7 +53,7 @@ class EasyOCREngine:
 
 class QwenVLEngine:
     def __init__(self, model_name: str = "Qwen/Qwen2.5-VL-3B-Instruct", max_side: int = 1280,
-                 max_new_tokens: int = 2048):
+                 max_new_tokens: int = 1024):
         self.model_name, self.max_side, self.max_new_tokens = model_name, max_side, max_new_tokens
         self.name = model_name.split("/")[-1] + " (VLM)"
         self.model = None
@@ -67,7 +67,7 @@ class QwenVLEngine:
         except ImportError:
             from transformers import AutoModelForImageTextToText as VLM
         self.processor = AutoProcessor.from_pretrained(self.model_name)
-        self.model = VLM.from_pretrained(self.model_name, torch_dtype=torch.float16, device_map="auto").eval()
+        self.model = VLM.from_pretrained(self.model_name, torch_dtype=vlm_dtype(), device_map="auto").eval()
 
     def read(self, image, lang):
         import torch
@@ -85,6 +85,15 @@ class QwenVLEngine:
             out = self.model.generate(**inputs, max_new_tokens=self.max_new_tokens, do_sample=False,
                                       repetition_penalty=1.05)
         return self.processor.batch_decode(out[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)[0]
+
+
+def vlm_dtype(bf16_supported: bool | None = None):
+    """bf16 where the GPU supports it; otherwise fp32, because Qwen2.5-VL overflows in fp16 (e.g. on a T4)."""
+    import torch
+
+    if bf16_supported is None:
+        bf16_supported = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    return torch.bfloat16 if bf16_supported else torch.float32
 
 
 def _cuda() -> bool:

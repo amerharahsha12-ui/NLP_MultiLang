@@ -24,10 +24,15 @@ PAIRS = [("ar", "ar"), ("de", "de"), ("en", "en"), ("ar", "de"), ("ar", "en"), (
          ("de", "en"), ("en", "de")]
 
 
-def qa_messages(question: str, contexts: list[str] | None) -> list[dict]:
+LANGUAGE_NAMES = {"ar": "Arabic", "de": "German", "en": "English"}
+
+
+def qa_messages(question: str, contexts: list[str] | None, answer_lang: str | None = None) -> list[dict]:
     if contexts is None:
+        # MLQA gold answers are in the context language, so the closed-book answer must be too
+        hint = f" Answer in {LANGUAGE_NAMES[answer_lang]}." if answer_lang in LANGUAGE_NAMES else ""
         return [{"role": "system", "content": SYSTEM_CLOSED},
-                {"role": "user", "content": f"Question: {question}\nAnswer:"}]
+                {"role": "user", "content": f"Question: {question}{hint}\nAnswer:"}]
     ctx = "\n\n".join(f"[{i}] {c}" for i, c in enumerate(contexts, 1))
     return [{"role": "system", "content": SYSTEM},
             {"role": "user", "content": f"Context:\n{ctx}\n\nQuestion: {question}\nAnswer:"}]
@@ -45,7 +50,7 @@ def evaluate_qa(generator, queries, corpus, mode: str, answer_lang: str, retriev
         else:
             contexts = [corpus[c] for c in ranked[i]]
             hits.append(q["context_id"] in ranked[i])
-        pred = generator.generate(qa_messages(q["question"], contexts), max_new_tokens=32).strip()
+        pred = generator.generate(qa_messages(q["question"], contexts, answer_lang), max_new_tokens=32).strip()
         pred = pred.splitlines()[0] if pred else ""
         ems.append(exact_match(pred, q["answers"], answer_lang))
         f1s.append(token_f1(pred, q["answers"], answer_lang))
@@ -101,8 +106,11 @@ def run(out_dir: str, quick: bool = False, n_per_pair: int = 60, pairs=None, gen
                 pd.DataFrame(rows).to_csv(os.path.join(out_dir, "qa_results.csv"), index=False)
         del generator
         try:
+            import gc
+
             import torch
 
+            gc.collect()
             torch.cuda.empty_cache()
         except ImportError:
             pass

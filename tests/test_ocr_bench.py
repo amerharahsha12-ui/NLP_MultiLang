@@ -52,3 +52,11 @@ def test_run_writes_outputs(tmp_path):
     run(str(tmp_path), engines=[Perfect(), Broken()], loader=loader)
     for f in ("ocr_per_document.csv", "ocr_summary.csv", "ocr_outputs.jsonl", "ocr_cer.png"):
         assert (tmp_path / f).exists()
+
+
+def test_vlm_dtype_avoids_fp16():
+    import torch
+
+    from experiments.ocr_bench import vlm_dtype
+    assert vlm_dtype(bf16_supported=True) == torch.bfloat16
+    assert vlm_dtype(bf16_supported=False) == torch.float32

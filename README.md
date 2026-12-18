@@ -33,6 +33,11 @@ Course topics covered: tokenization, stop words, stemming (Arabic ISRI), POS-sty
 NER with IOB tagging, rule-based matchers, Word2Vec (CBOW, Skip-gram), contextual embeddings,
 text similarity, TF-IDF, supervised learning.
 
+**Scope notes.** English OCR uses SROIE receipts (FUNSD forms are not included). The app's Read tab uses
+Tesseract; the RAG condition in experiment 4 uses multilingual-e5-base as retriever. Transformer NER
+scores are computed on sentences truncated to 128 sub-tokens (negligible for WikiANN).
+Qwen2.5-VL runs in fp32 on a T4 (it overflows in fp16), so it is the slowest OCR engine.
+
 ## Run on Kaggle
 
 1. Import a notebook from `notebooks/` (File → Import Notebook).

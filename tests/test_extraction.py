@@ -65,3 +65,14 @@ def test_number_sequences_are_not_phones():
 
 def test_uppercase_phone_label():
     assert values("TEL:07-388 2218 FAX:07-388 8218", "PHONE") == ["07-388 2218", "07-388 8218"]
+
+
+def test_currency_codes_need_word_boundaries():
+    assert values("FORM 12 attached", "AMOUNT") == []
+    assert values("PAYMENT TERM 30 days", "AMOUNT") == []
+    assert values("Total RM 30.00", "AMOUNT") == ["RM 30.00"]
+
+
+def test_phone_labels_need_word_boundaries():
+    assert values("Hotel 12345678 rooms", "PHONE") == []
+    assert values("Mobile phone 2023 2024 2025 sales", "PHONE") == []
