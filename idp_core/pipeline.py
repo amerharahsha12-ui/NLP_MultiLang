@@ -17,11 +17,13 @@ class DocumentQA:
         self.generator = generator
         self.ner = ner
         self.last_text = ""
+        self.last_language = "unknown"
 
     def ingest(self, image, doc_id: str) -> dict:
         text = self.ocr.extract_text(image)
         self.last_text = text
         language = detect_language(text)
+        self.last_language = language
         self.retriever.clear()
         n_chunks = self.retriever.add_document(doc_id, text) if _has_words(text) else 0
         if n_chunks == 0:
@@ -39,7 +41,12 @@ class DocumentQA:
         messages = build_messages(question, sources)
         question_language = detect_language(question)
         if question_language in ANSWER_LANGUAGE:
-            messages[-1]["content"] += f"\n\nAnswer in {ANSWER_LANGUAGE[question_language]}."
+            target = ANSWER_LANGUAGE[question_language]
+            messages[-1]["content"] += f"\n\nAnswer in {target}."
+            source = ANSWER_LANGUAGE.get(self.last_language)
+            if source and source != target:
+                messages[-1]["content"] += (f" Translate any {source} words from the document into {target}; "
+                                            "keep only names, numbers, dates and codes as written.")
         answer = self.generator.generate(messages)
         return {"answer": answer, "sources": sources}
 

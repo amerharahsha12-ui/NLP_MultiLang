@@ -126,5 +126,9 @@
  "bm25_ar": [
   0.45,
   0.52
- ]
+ ],
+ "qa_n": 60,
+ "qa_answers": 3240,
+ "ocr_pages": 45,
+ "ocr_per_lang": 15
 }

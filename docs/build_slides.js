@@ -161,7 +161,7 @@ function textBox(slide, text, opts) {
   s.addTable(rows, { x: 0.6, y: 1.6, w: 12.1, colW: [2.4, 2.0, 5.6, 2.1], fontFace: BODY, fontSize: 15, color: INK,
     border: { type: "solid", color: "DDE2E8", pt: 0.75 }, rowH: 0.62, valign: "middle", autoFit: false,
     fill: { color: WHITE } });
-  textBox(s, "45 OCR pages · 60,000 NER training sentences · 9 language pairs × 1,000 retrieval questions · 3,240 generated answers",
+  textBox(s, D.ocr_pages + " OCR pages · 60,000 NER training sentences · 9 language pairs × 1,000 retrieval questions · " + D.qa_answers.toLocaleString("en-US") + " generated answers",
     { x: 0.6, y: 5.75, w: 12.1, h: 0.5, fontSize: 15, italic: true, color: SLATE });
 }
 
@@ -196,7 +196,8 @@ function textBox(slide, text, opts) {
   const mean = (m) => (D.ner[m].ar + D.ner[m].de + D.ner[m].en) / 3;
   const s = content("Exp 2 · NER: deeper models extract more entities",
     "Entity-level F1 on WikiANN, all models trained on Arabic + German + English. CRF → BiLSTM-CRF → transformers: " +
-    "each step helps. mBERT edged out XLM-RoBERTa in this run; the gap is small.");
+    "each step helps. mBERT is slightly ahead; the app keeps XLM-RoBERTa, which transfers better to Arabic (zero-shot " +
+    f2(D.ner_zero["XLM-RoBERTa-base"].ar) + " vs " + f2(D.ner_zero.mBERT.ar) + ").");
   s.addChart(pres.charts.BAR, ["ar", "de", "en"].map((l) => ({
     name: { ar: "Arabic", de: "German", en: "English" }[l], labels: order.map((m) => m.replace("-base", "")),
     values: order.map((m) => D.ner[m][l]),
@@ -317,7 +318,7 @@ function textBox(slide, text, opts) {
     ["Classical is a strong baseline", "Within one language BM25 and CRF are close to deep models — and far cheaper."],
     ["Mixing languages needs deep models", "Cross-lingual retrieval and Arabic NER only work with multilingual transformers trained on all languages."],
     ["Retrieval caps the answers", `RAG multiplies answer F1, but only ${Math.round(D.qa_hit * 100)}% of gold paragraphs were retrieved — better retrieval means better answers.`],
-    ["Honest limits", "Wikipedia-trained NER on forms, 15 OCR pages and 60 QA questions per pair, OCR VLM needs fp32 on T4."],
+    ["Honest limits", "Wikipedia-trained NER on forms, " + D.ocr_per_lang + " OCR pages per language and " + D.qa_n + " QA questions per pair, OCR VLM needs fp32 on T4."],
   ];
   L.forEach(([h, b], i) => {
     const x = 0.6 + (i % 2) * 6.15, y = 1.55 + Math.floor(i / 2) * 2.55;

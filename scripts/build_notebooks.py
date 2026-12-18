@@ -71,9 +71,9 @@ NOTEBOOKS = {
     ],
     "exp4_qa.ipynb": [
         md("# Experiment 4 — Answer generation: Qwen2.5-3B vs 7B, closed-book vs RAG vs gold context\n\n"
-           "MLQA questions over 9 language pairs; metrics Exact Match and token F1. ≈ 60 min on a T4.\n\n" + HEADER),
+           "MLQA questions over 9 language pairs; metrics Exact Match and token F1. ≈ 2 h on a T4.\n\n" + HEADER),
         *setup(),
-        code("QUICK = False\nfrom experiments import qa\ndf = qa.run('results/qa', quick=QUICK, n_per_pair=60)"),
+        code("QUICK = False\nfrom experiments import qa\ndf = qa.run('results/qa', quick=QUICK, n_per_pair=120)"),
         *show("results/qa", ["qa_f1.png"],
               "df.pivot_table(index=['model', 'mode'], columns='cross_lingual', values=['em', 'f1']).round(3)"),
     ],
@@ -85,12 +85,12 @@ NOTEBOOKS = {
         code("import glob, os\n"
              "found = glob.glob('/kaggle/input/**/ner_model/config.json', recursive=True)\n"
              "if found:\n"
-             "    os.environ['AMNLP_NER_MODEL'] = os.path.dirname(found[0])\n"
+             "    os.environ['DOCBRIDGE_NER_MODEL'] = os.path.dirname(found[0])\n"
              "else:\n"
              "    from experiments.ner import train_app_model\n"
              "    print(train_app_model('results/ner/ner_model'))\n"
-             "    os.environ['AMNLP_NER_MODEL'] = 'results/ner/ner_model'\n"
-             "print('NER model:', os.environ['AMNLP_NER_MODEL'])"),
+             "    os.environ['DOCBRIDGE_NER_MODEL'] = 'results/ner/ner_model'\n"
+             "print('NER model:', os.environ['DOCBRIDGE_NER_MODEL'])"),
         md("Use `'Qwen/Qwen2.5-3B-Instruct'` instead if GPU memory is tight."),
         code("LLM = 'Qwen/Qwen2.5-7B-Instruct'\n"
              "from main import build_pipeline\nfrom app import build_demo\n"

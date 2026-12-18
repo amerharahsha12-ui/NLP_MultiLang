@@ -8,7 +8,7 @@ from urllib.request import urlretrieve
 
 MLQA_URL = "https://dl.fbaipublicfiles.com/MLQA/MLQA_V1.zip"
 LANGS = ("ar", "de", "en")
-DEFAULT_CACHE = os.environ.get("AMNLP_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "amnlp"))
+DEFAULT_CACHE = os.environ.get("DOCBRIDGE_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "docbridge"))
 
 
 def parse_mlqa_file(path_or_obj, limit: int | None = None):

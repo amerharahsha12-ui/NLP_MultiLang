@@ -104,7 +104,7 @@ def source_code():
 def copy_images():
     os.makedirs(IMG, exist_ok=True)
     for src in glob.glob(os.path.join(ROOT, "docs", "screenshots", "*.png")) + [
-            os.path.join(ROOT, "docs", "figures", "architecture.png")]:
+            os.path.join(ROOT, "docs", "figures", "architecture_dark.png")]:
         shutil.copy(src, os.path.join(IMG, os.path.basename(src)))
 
 

@@ -61,3 +61,11 @@ def test_answer_language_instruction_follows_question():
     qa.ingest(IMG, "d")
     qa.ask("ما هو المبلغ الإجمالي؟")
     assert "Answer in Arabic" in qa.generator.last_messages[-1]["content"]
+
+
+def test_answer_must_translate_document_words():
+    qa = make_qa("Bewerbungsformular für die Ausbildung an der Schule für Laboratoriumsassistenten")
+    qa.ingest(IMG, "d")
+    qa.ask("ما هو موضوع هذا المستند؟")
+    content = qa.generator.last_messages[-1]["content"]
+    assert "Translate" in content and "German" in content

@@ -43,6 +43,7 @@ Four experiments, run on Kaggle (2 × T4 GPU). All numbers come from [`results/`
 | 0.764 | 0.786 | **0.875** | 0.857 |
 
 Trained on English only and tested zero-shot, Arabic F1 drops to 0.41 (mBERT) and 0.52 (XLM-RoBERTa).
+The app uses XLM-RoBERTa: almost the same mean F1 as mBERT, but it transfers better to Arabic when Arabic labels are missing.
 
 **2 · Retrieval on MLQA** (MRR@10, 9 language pairs, 1,000 questions each)
 
@@ -57,8 +58,9 @@ Trained on English only and tested zero-shot, Arabic F1 drops to 0.41 (mBERT) an
 
 Word-matching search collapses when the question and the document are in different languages;
 multilingual transformers barely notice.
+The app uses multilingual-e5: close to BGE-M3, smaller and faster, and the retriever tested inside the full system in the answer experiment below.
 
-**3 · Answers on MLQA** (token F1, 540 questions per model)
+**3 · Answers on MLQA** (token F1, 60 questions per language pair)
 
 | Model | LLM alone | **RAG (ours)** | gold paragraph |
 |---|:---:|:---:|:---:|
@@ -84,7 +86,7 @@ An interactive explainer of the whole project, in English and Arabic:
 - **Data** and **Code** — the five datasets, and every Python file of the project
 - **Present** — a built-in 10-slide presentation
 
-Run it: double-click `website/start_website.bat` (Windows), or open `website/index.html`.
+Online: **https://amerharahsha12-ui.github.io/NLP_MultiLang/** · Locally: double-click `website/start_website.bat` (Windows), or open `website/index.html`.
 Details in [`website/HOW_TO_RUN.txt`](website/HOW_TO_RUN.txt).
 
 ## 🖥️ The application
@@ -105,7 +107,7 @@ A Gradio app with three tabs: **Read**, **Extract**, **Ask**.
 | `exp1_ocr.ipynb` | OCR comparison | ≈ 45 min |
 | `exp2_ner.ipynb` | NER comparison; saves the app's NER model | ≈ 75 min |
 | `exp3_retrieval.ipynb` | Retrieval comparison | ≈ 40 min |
-| `exp4_qa.ipynb` | LLM answer comparison | ≈ 60 min |
+| `exp4_qa.ipynb` | LLM answer comparison | ≈ 2 h |
 | `demo_app.ipynb` | The Gradio app with a public link | ≈ 15 min |
 
 **Locally.**

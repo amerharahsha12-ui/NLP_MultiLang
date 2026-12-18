@@ -43,8 +43,25 @@ def extract_fields(text: str) -> list[dict]:
             if kind == "PHONE" and (sum(c.isdigit() for c in value) < 7 or _only_years(value)):
                 continue
             taken.append(span)
-            found.append({"type": kind, "value": value})
+            if kind == "PHONE":
+                found.extend({"type": kind, "value": v} for v in _split_phones(value))
+            else:
+                found.append({"type": kind, "value": value})
     return found
+
+
+def _split_phones(value: str) -> list[str]:
+    parts = [p for p in re.split(r"\s*/\s*|\s+", value) if p]
+    long = [p for p in parts if sum(c.isdigit() for c in p) >= 7]
+    return long if len(long) >= 2 else [value]
+
+
+def whole_word(text: str, start: int, end: int) -> str:
+    while start > 0 and text[start - 1].isalnum():
+        start -= 1
+    while end < len(text) and text[end].isalnum():
+        end += 1
+    return text[start:end].strip()
 
 
 class NERExtractor:
@@ -65,8 +82,10 @@ class NERExtractor:
         words = text.split()
         seen, out = set(), []
         for i in range(0, len(words), chunk_words):
-            for ent in self.pipe(" ".join(words[i:i + chunk_words])):
-                item = (ent["entity_group"], ent["word"].strip())
+            chunk = " ".join(words[i:i + chunk_words])
+            for ent in self.pipe(chunk):
+                word = whole_word(chunk, ent["start"], ent["end"]) if ent.get("start") is not None else ent["word"]
+                item = (ent["entity_group"], word.strip())
                 if item[1] and item not in seen and ent["score"] > 0.5:
                     seen.add(item)
                     out.append({"type": item[0], "value": item[1]})

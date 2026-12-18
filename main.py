@@ -11,7 +11,7 @@ def build_pipeline(llm_name: str = "Qwen/Qwen2.5-7B-Instruct"):
     from idp_core.retrieval import E5Embedder, Retriever
 
     ner = None
-    ner_dir = os.environ.get("AMNLP_NER_MODEL", os.path.join("results", "ner", "ner_model"))
+    ner_dir = os.environ.get("DOCBRIDGE_NER_MODEL", os.path.join("results", "ner", "ner_model"))
     if os.path.isdir(ner_dir):
         from idp_core.extraction import NERExtractor
 

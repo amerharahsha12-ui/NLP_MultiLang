@@ -289,7 +289,10 @@ const EXTRACT = (() => {
         if (!value || taken.some(([a, b]) => a < e && s < b)) continue;
         if (kind === "PHONE" && ((value.match(/\d/g) || []).length < 7 || onlyYears(value))) continue;
         const off = raw.indexOf(value);
-        taken.push([s, e]); found.push({ type: kind, value, start: s + off, end: s + off + value.length });
+        taken.push([s, e]);
+        const toks = [...value.matchAll(/[^\s/]+/g)], long = toks.filter((t) => (t[0].match(/\d/g) || []).length >= 7);
+        if (kind === "PHONE" && long.length >= 2) long.forEach((t) => found.push({ type: kind, value: t[0], start: s + off + t.index, end: s + off + t.index + t[0].length }));
+        else found.push({ type: kind, value, start: s + off, end: s + off + value.length });
       }
     }
     return found.sort((a, b) => a.start - b.start);
@@ -408,7 +411,7 @@ function expNER(e) {
     <div class="grid g2"><div class="card"><h3>${esc(e.modeMulti)} · ${esc(e.metrics[m])}</h3><table class="tbl"><tr><th>${T().tblModel}</th>${langs.map((l) => `<th>${L(l)}</th>`).join("")}<th>${T().tblMean}</th><th>min</th></tr>${rows}</table></div>
       <div class="card finding"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div><p>${fmt(e.finding, {
         crf: f3(S.nm("CRF")), bilstm: f3(S.nm("BiLSTM-CRF")), best: f3(S.nm(S.bestNer)), bestName: S.bestNer,
-        zsAr: f2(zs("XLM-RoBERTa-base")), mlAr: f2(ml("XLM-RoBERTa-base")) })}</p></div></div></div></div>`;
+        zsAr: f2(zs("XLM-RoBERTa-base")), mlAr: f2(ml("XLM-RoBERTa-base")), zsMb: f2(zs("mBERT")) })}</p></div></div></div></div>`;
   bindSeg("nerMode", (v) => { st.nerMode = v; renderExp(); });
   bindSeg("nerM", (v) => { st.nerMetric = v; renderExp(); });
 }
@@ -430,7 +433,7 @@ function expRet(e) {
     <div class="card"><div class="controls"><h3 style="margin:0">${esc(e.heatTitle)}</h3><select class="pick" id="retPick" aria-label="retriever">${order.map((r) => `<option${r === st.retName ? " selected" : ""}>${esc(r)}</option>`).join("")}</select></div>${heat}
       <p class="note">${esc(e.metrics[m])} · ${esc(st.retName)}</p></div>
     <div class="card finding"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div><p>${fmt(e.finding, {
-      bm25Same: f2(S.rm("BM25", false)), bm25Cross: f2(S.rm("BM25", true)), best: S.bestRet, bestCross: f2(S.rm(S.bestRet, true)), bestSame: f2(S.rm(S.bestRet, false)) })}</p></div></div>
+      bm25Same: f2(S.rm("BM25", false)), bm25Cross: f2(S.rm("BM25", true)), best: S.bestRet, bestCross: f2(S.rm(S.bestRet, true)), bestSame: f2(S.rm(S.bestRet, false)), e5Cross: f2(S.rm("multilingual-e5-base", true)) })}</p></div></div>
     <div class="card span2"><div class="controls"><h3 style="margin:0">${esc(e.barTitle)}</h3>${seg("retM", Object.entries(e.metrics), m)}</div>${legendHTML([[e.same, "#71717a"], [e.cross, "#ea580c"]])}<div dir="ltr">${chart}</div></div></div>`;
   $("#retPick").addEventListener("change", (ev) => { st.retName = ev.target.value; renderExp(); });
   bindSeg("retM", (v) => { st.retMetric = v; renderExp(); });
@@ -446,7 +449,7 @@ function expQA(e) {
   const hitRows = R.qa.filter((r) => r.mode === "rag" && r.model === S.big && (st.qaPair === "all" || r.q_lang + "-" + r.c_lang === st.qaPair));
   const table = `<table class="tbl"><tr><th>${T().tblModel}</th>${modes.map((mo) => `<th>${esc(e.modes[mo])}</th>`).join("")}</tr>${S.models.map((md) => `<tr><td>${shortModel(md)}</td>${modes.map((mo) => `<td${mo === "rag" ? ' style="color:var(--gold);font-weight:800"' : ""}>${f3(v(md, mo))}</td>`).join("")}</tr>`).join("")}</table>
     <p class="note">${lang === "ar" ? "استُرجعت الفقرة الصحيحة في" : "Gold paragraph retrieved for"} ${pct(mean(hitRows.map((r) => r.hit)))} ${lang === "ar" ? "من الأسئلة" : "of the questions"} · ${st.qaPair === "all" ? esc(e.pairAll) : pl(st.qaPair)}</p>`;
-  $("#expBody").innerHTML = expHead(e, e.data) + `<div class="grid" style="margin-top:18px">
+  $("#expBody").innerHTML = expHead(e, fmt(e.data, { qaN: Math.max(...R.qa.map((r) => r.n)) })) + `<div class="grid" style="margin-top:18px">
     <div class="card"><div class="controls"><div class="left"><h3 style="margin:0">${esc(e.title)}</h3></div><div class="left"><select class="pick" id="qaPick" aria-label="language pair"><option value="all">${esc(e.pairAll)}</option>${pairs.map((p) => `<option value="${p}"${p === st.qaPair ? " selected" : ""}>${pl(p)}</option>`).join("")}</select>${seg("qaM", Object.entries(e.metrics), st.qaMetric)}</div></div>
       ${legendHTML(modes.map((mo) => [e.modes[mo], MC[mo]]))}<div dir="ltr">${chart}</div></div>
     <div class="grid g2"><div class="card"><h3>${esc(e.metrics[st.qaMetric])}</h3>${table}</div>
@@ -518,7 +521,7 @@ function deckSlides() {
   return [
     () => `<div class="s"><span class="eyebrow">OCR · NER · RAG · LLM</span><h1>${d.title}</h1><p class="big">${esc(d.sub)}</p><div class="stat-row">${stat(S.pages, t.tileDocs, "var(--en)")}${stat(9, t.tilePairs, "var(--teal)")}${stat((S.qm(S.big, "rag") / S.qm(S.big, "closed-book")).toFixed(1) + "×", t.tileRag)}</div></div>`,
     () => `<div class="s"><h2>${esc(d.problem)}</h2><div class="stat-row">${d.problemPts.map((p, i) => `<div class="card"><div class="chap-n" style="margin-bottom:14px">${i + 1}</div><p class="big" style="margin:0;color:var(--text)">${esc(p)}</p></div>`).join("")}</div></div>`,
-    () => `<div class="s"><h2>${esc(d.pipeline)}</h2><img src="assets/img/architecture.png" alt="" style="width:100%;border-radius:16px;background:#fff;padding:8px"><div class="steps" style="margin-top:18px">${t.steps.map(([h, , tag], i) => `<div class="step"><div class="n">${i + 1}</div><h4>${esc(h)}</h4><span class="tag">${esc(tag)}</span></div>`).join("")}</div></div>`,
+    () => `<div class="s"><h2>${esc(d.pipeline)}</h2><img src="assets/img/architecture_dark.png" alt="" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="steps" style="margin-top:18px">${t.steps.map(([h, , tag], i) => `<div class="step"><div class="n">${i + 1}</div><h4>${esc(h)}</h4><span class="tag">${esc(tag)}</span></div>`).join("")}</div></div>`,
     expSlide("ocr", () => { const en = [...new Set(R.ocr.map((r) => r.engine))]; return bars({ cats: en.map(shortEngine), series: ["ar", "de", "en"].map((l) => ({ name: L(l), color: LC[l], values: en.map((e) => S.failed.has(e + "|" + l) ? null : R.ocr.find((r) => r.engine === e && r.lang === l).cer) })), max: 0.6, height: 330 }); }),
     expSlide("ner", () => { const o = ["CRF", "BiLSTM-CRF", "mBERT", "XLM-RoBERTa-base"]; return bars({ cats: o.map(shortModel), series: ["ar", "de", "en"].map((l) => ({ name: L(l), color: LC[l], values: o.map((m) => R.ner.find((r) => r.model === m && r.train_lang === "ar+de+en" && r.test_lang === l).f1) })), max: 1, minv: 0.5, height: 330 }); }),
     expSlide("ret", () => { const o = ["Word2Vec Skip-gram", "TF-IDF", "BM25 + AR stem", "LaBSE", "multilingual-e5-base", "BGE-M3"]; return hbars({ cats: o, series: [{ name: ex.ret.same, color: "#71717a", values: o.map((r) => S.rm(r, false)) }, { name: ex.ret.cross, color: "#ea580c", values: o.map((r) => S.rm(r, true)) }], max: 0.8 }); }),

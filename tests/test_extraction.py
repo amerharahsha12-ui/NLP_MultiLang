@@ -76,3 +76,18 @@ def test_currency_codes_need_word_boundaries():
 def test_phone_labels_need_word_boundaries():
     assert values("Hotel 12345678 rooms", "PHONE") == []
     assert values("Mobile phone 2023 2024 2025 sales", "PHONE") == []
+
+
+def test_two_numbers_after_one_label_are_split():
+    assert values("Telefon 15145099033 15145099 E-Mail", "PHONE") == ["15145099033", "15145099"]
+    assert values("هاتف: 032120768 / 03212076", "PHONE") == ["032120768", "03212076"]
+    assert values("Tel: +49 30 1234567", "PHONE") == ["+49 30 1234567"]
+
+
+def test_ner_entities_are_extended_to_whole_words():
+    from idp_core.extraction import whole_word
+
+    text = "Adresse Neversstraße 5, Berlin"
+    start = text.index("Never")
+    assert whole_word(text, start, start + 5) == "Neversstraße"
+    assert whole_word(text, text.index("Berlin"), len(text)) == "Berlin"

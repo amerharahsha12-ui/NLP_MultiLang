@@ -21,6 +21,8 @@ ocr_docs = pd.read_csv(f"{R}/ocr/ocr_per_document.csv")
 ner = pd.read_csv(f"{R}/ner/ner_results.csv")
 ret = pd.read_csv(f"{R}/retrieval/retrieval_results.csv")
 qa = pd.read_csv(f"{R}/qa/qa_results.csv")
+QN = int(qa.n.max())
+OCR_N = int(ocr_docs.groupby("lang").doc.nunique().max())
 
 
 def f2(x):
@@ -275,8 +277,8 @@ pairs = ret[["q_lang", "c_lang", "n_docs"]].drop_duplicates()
 para(f"Sizes. OCR: {ocr_docs.doc.nunique() // 1} pages ({ocr_docs.groupby('lang').doc.nunique().iloc[0]} per "
      f"language). NER: up to 20,000 training and 3,000 test sentences per language. Retrieval: 1,000 questions per "
      f"language pair, searched against the full MLQA context set of that language "
-     f"({pairs.n_docs.min():,}–{pairs.n_docs.max():,} paragraphs). QA: 60 questions per pair, 9 pairs, 2 models, 3 "
-     f"conditions ({len(qa) * 60:,} generated answers).")
+     f"({pairs.n_docs.min():,}–{pairs.n_docs.max():,} paragraphs). QA: {QN} questions per pair, 9 pairs, 2 models, 3 "
+     f"conditions ({int(qa.n.sum()):,} generated answers).")
 
 heading("System architecture", 1)
 figure("docs/figures/architecture.png", "DocBridge pipeline and the Gradio application.", width=16.4)
@@ -399,6 +401,11 @@ para(f"Multilingual training is essential for Arabic. Trained on English only, A
      f"{f3(mla['XLM-RoBERTa-base'])} with Arabic in the training data. German, which shares the Latin script and "
      f"much vocabulary with English, loses far less. This is why the application's NER model is trained on all "
      f"three languages.")
+para(f"The application uses XLM-RoBERTa rather than mBERT. mBERT's mean F1 is higher by only "
+     f"{f3(ner_multi[ner_multi.model == 'mBERT'].f1.mean() - ner_multi[ner_multi.model == 'XLM-RoBERTa-base'].f1.mean())}, "
+     f"while XLM-RoBERTa transfers clearly better to Arabic when Arabic labels are missing ({f3(zsa['XLM-RoBERTa-base'])} "
+     f"against {f3(zsa['mBERT'])} zero-shot). Real documents often contain names and terms that WikiANN never shows, "
+     f"so the more robust model was preferred over the small in-domain gain.")
 
 heading("Experiment 3 — Cross-lingual retrieval", 1)
 heading("Setup", 2)
@@ -442,7 +449,7 @@ para(f"Transformer encoders close the language gap. {best_ret} keeps an MRR@10 o
      f"{f3(ret_m.loc[(best_ret, True), 'mrr@10'])} across languages, almost the same as within a language "
      f"({f3(ret_m.loc[(best_ret, False), 'mrr@10'])}), and Recall@5 of {f3(ret_m.loc[(best_ret, True), 'recall@5'])}. "
      f"multilingual-e5-base, used in the application, is close ({f3(ret_m.loc[('multilingual-e5-base', True), 'mrr@10'])}) "
-     f"and smaller and faster. LaBSE, trained for sentence translation pairs, is language-robust but weaker on "
+     f"and smaller and faster, and it is the retriever measured inside the full system in Experiment 4. LaBSE, trained for sentence translation pairs, is language-robust but weaker on "
      f"question → paragraph matching.")
 para("The absolute numbers reflect a hard setting: the correct paragraph must be found among "
      f"{pairs.n_docs.min():,}–{pairs.n_docs.max():,} Wikipedia paragraphs, many on the same topic, where random "
@@ -452,7 +459,7 @@ para("The absolute numbers reflect a hard setting: the correct paragraph must be
 heading("Experiment 4 — Answer generation (RAG + LLM)", 1)
 heading("Setup", 2)
 para("Research question: does retrieval actually improve the answers of an LLM, across languages, and how much "
-     "does model size matter? Two instruction-tuned LLMs (Qwen2.5-3B and Qwen2.5-7B, 4-bit) answer 60 MLQA "
+     f"does model size matter? Two instruction-tuned LLMs (Qwen2.5-3B and Qwen2.5-7B, 4-bit) answer {QN} MLQA "
      "questions for each of the nine language pairs under three conditions:")
 bullets([("Closed-book: ", "the question only — what the model knows by itself."),
          ("RAG: ", "the top paragraphs retrieved by multilingual-e5 from the full corpus — the real system."),
@@ -467,7 +474,7 @@ for m in [small, big]:
         rows.append([m, mode, f3(e.em.mean()), f3(qa_mc[(m, mode, False)]), f3(qa_mc[(m, mode, True)]),
                      f3(qa_m[(m, mode)])])
 table(["Model", "Condition", "EM (all)", "F1 same-lang", "F1 cross-lang", "F1 (all)"], rows,
-      "Answer quality on MLQA (mean over 9 language pairs, 60 questions each).",
+      f"Answer quality on MLQA (mean over 9 language pairs, {QN} questions each).",
       widths=[4.6, 2.6, 2.1, 2.4, 2.4, 2.1], bold_best={(4, 5)})
 figure(f"{R}/qa/qa_f1.png", "Mean answer F1 by model and condition (closed-book, RAG, gold context).")
 heading("Analysis", 2)
@@ -504,7 +511,7 @@ bullets([
     ("Classical vs deep learning. ", "Classical methods are strong baselines inside one language (BM25, CRF) and "
                                      "much cheaper; deep multilingual models win clearly whenever languages are "
                                      "mixed, which is the core use case of this system."),
-    ("Evaluation scale. ", "OCR uses 15 pages per language and QA 60 questions per pair because of the GPU budget; "
+    ("Evaluation scale. ", f"OCR uses {OCR_N} pages per language and QA {QN} questions per pair because of the GPU budget; "
                            "differences of a few points between close models should not be over-interpreted."),
     ("Domain shift. ", "NER is trained on Wikipedia, not on forms or invoices; QA is evaluated on Wikipedia "
                        "paragraphs. Official documents have their own layouts and vocabulary."),

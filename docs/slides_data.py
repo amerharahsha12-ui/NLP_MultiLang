@@ -24,5 +24,9 @@ b = ret[ret.retriever == "BGE-M3"]["recall@1"]
 d["bge_r1_range"] = [round(float(b.min()), 2), round(float(b.max()), 2)]
 aa = ret[(ret.q_lang == "ar") & (ret.c_lang == "ar")].set_index("retriever")["mrr@10"]
 d["bm25_ar"] = [round(float(aa["BM25"]), 2), round(float(aa["BM25 + AR stem"]), 2)]
+d["qa_n"] = int(qa.n.max())
+d["qa_answers"] = int(qa.n.sum())
+d["ocr_pages"] = int(pd.read_csv("results/ocr/ocr_per_document.csv").doc.nunique())
+d["ocr_per_lang"] = int(pd.read_csv("results/ocr/ocr_per_document.csv").groupby("lang").doc.nunique().max())
 json.dump(d, open("docs/slides_data.json", "w"), indent=1)
 print(json.dumps(d)[:600])
