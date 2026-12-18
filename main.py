@@ -1,23 +1,33 @@
-from idp_core.text_preprocessing import clean_text, chunk_text
+"""Command-line demo: python main.py IMAGE "question" [more questions...]
 
-def run_preprocessing_pipeline():
-    print("=== Starting Document Preprocessing Pipeline ===")
-    
-    sample_text = """
-    هذا عقد تجاري رسمي يتضمن شروط وأحكام البيع والتسليم. 
-    This is a formal commercial contract containing terms and conditions. 
-    Dies ist ein offizieller Handelsvertrag.
-    """
-    
-    cleaned = clean_text(sample_text)
-    chunks = chunk_text(cleaned, chunk_size=15, overlap=3)
-    
-    print(f"-> Original Text: {sample_text.strip()}")
-    print(f"-> Generated Chunks Count: {len(chunks)}")
-    for idx, chunk in enumerate(chunks, 1):
-        print(f"   [Chunk {idx}]: {chunk}")
-        
-    print("=== Preprocessing Pipeline Completed Successfully! ===")
+Runs the full pipeline with the real models (needs Tesseract and, for speed, a GPU).
+"""
+import os
+import sys
+
+
+def build_pipeline(llm_name: str = "Qwen/Qwen2.5-7B-Instruct"):
+    from idp_core.generation import QwenGenerator
+    from idp_core.ocr import TesseractOCR
+    from idp_core.pipeline import DocumentQA
+    from idp_core.retrieval import E5Embedder, Retriever
+
+    return DocumentQA(TesseractOCR(), Retriever(E5Embedder()), QwenGenerator(llm_name))
+
+
+def main(argv):
+    if len(argv) < 3:
+        print(__doc__)
+        return 1
+    qa = build_pipeline(os.environ.get("IDP_LLM", "Qwen/Qwen2.5-7B-Instruct"))
+    info = qa.ingest(argv[1], os.path.basename(argv[1]))
+    print(info["message"])
+    print("--- extracted text ---\n" + info["text"][:1500])
+    for question in argv[2:]:
+        res = qa.ask(question)
+        print(f"\nQ: {question}\nA: {res['answer']}")
+    return 0
+
 
 if __name__ == "__main__":
-    run_preprocessing_pipeline()
+    sys.exit(main(sys.argv))
