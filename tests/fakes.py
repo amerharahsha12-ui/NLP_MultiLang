@@ -1,12 +1,9 @@
-"""Light test doubles so the suite runs without GPUs or model downloads."""
 import hashlib
 
 import numpy as np
 
 
 class FakeEmbedder:
-    """Bag-of-words hashing embedder (64 dims, L2-normalised)."""
-
     dim = 64
 
     def _vec(self, text):
@@ -32,8 +29,6 @@ class FakeOCR:
 
 
 class FakeGenerator:
-    """Echoes how many context chunks reached the prompt."""
-
     def __init__(self):
         self.calls = 0
 

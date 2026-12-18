@@ -10,7 +10,7 @@ from idp_core.text_preprocessing import clean_text, chunk_text
 
 def test_preprocess_accepts_rgb_array():
     out = preprocess_ocr_image(np.full((50, 80, 3), 255, np.uint8))
-    assert out.ndim == 2 and out.shape == (100, 160)  # small images are upscaled 2x
+    assert out.ndim == 2 and out.shape == (100, 160)
 
 
 def test_preprocess_accepts_grayscale_array():

@@ -1,10 +1,3 @@
-"""Gradio demo: read, extract from and ask about Arabic / German / English documents.
-
-Run:  python app.py            (real models; on Kaggle use a GPU session)
-Environment variables:
-  IDP_LLM          LLM for answers (default Qwen/Qwen2.5-7B-Instruct; Qwen/Qwen2.5-3B-Instruct is lighter)
-  AMNLP_NER_MODEL  fine-tuned NER model directory from experiment 2 (default results/ner/ner_model)
-"""
 import itertools
 import os
 
@@ -25,7 +18,6 @@ FIELD_NAMES = {"PER": "Person", "ORG": "Organisation", "LOC": "Location", "DATE"
 
 
 def process_document(qa, image):
-    """Returns (status message, extracted text, language name)."""
     if image is None:
         return "Please upload a document image first.", "", ""
     info = qa.ingest(image, f"document-{next(_doc_counter)}")
@@ -33,14 +25,12 @@ def process_document(qa, image):
 
 
 def extract_info(qa):
-    """Returns (entity rows, field rows), each row [type, value]."""
     out = qa.extract()
     return ([[e["type"], e["value"]] for e in out["entities"]],
             [[f["type"], f["value"]] for f in out["fields"]])
 
 
 def answer_question(qa, question):
-    """Returns (answer, sources as markdown)."""
     res = qa.ask(question or "")
     sources = "\n\n".join(
         f"**[{i}] {s['doc_id']}** (score {s['score']:.2f})\n\n> {s['text'][:400]}"

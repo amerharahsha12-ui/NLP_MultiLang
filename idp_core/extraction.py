@@ -1,14 +1,6 @@
-"""Key-information extraction from OCR text.
-
-Two complementary methods (course ch. 5 and 7):
-  * rule-based matchers (regular-expression patterns) for structured fields: dates, amounts,
-    IBANs, e-mails, phone numbers and document numbers, in Arabic, German and English;
-  * a fine-tuned multilingual NER model (XLM-RoBERTa from experiment 2) for people,
-    organisations and locations.
-"""
 import re
 
-D = r"[0-9٠-٩۰-۹]"  # Western, Arabic-Indic and Persian digits
+D = r"[0-9٠-٩۰-۹]"
 MONTHS = (r"Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|"
           r"January|February|March|May|June|July|October|December|"
           r"Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Okt|Nov|Dec|Dez|"
@@ -26,7 +18,6 @@ PATTERNS = [
     ("DATE", rf"\b(?:{MONTHS})\s+{D}{{1,2}},?\s+{D}{{4}}"),
     ("AMOUNT", rf"(?<![A-Za-z])(?:{CURRENCY})(?![A-Za-z])\s?(?:{NUMBER})"),
     ("AMOUNT", rf"(?:{NUMBER})\s?(?<![A-Za-z])(?:{CURRENCY})(?![A-Za-z])"),
-    # phone numbers need a label (Tel, Telefon, هاتف, ...) or an international "+" prefix
     ("PHONE", r"(?<![\w])(?i:Tel|Telefon|Phone|Fax|Mobil|Handy|Mobile|هاتف|جوال|فاكس|تلفون|موبايل)(?![\w])\.?\s*:?\s*"
               r"(?P<v>\+?[0-9٠-٩][0-9٠-٩\s\-/()]{6,18}[0-9٠-٩])"),
     ("PHONE", r"(?<![\w+])(?P<v>\+\d{1,3}[\s\-]?\(?\d{1,4}\)?(?:[\s\-]?\d{2,5}){1,4})(?!\w)"),
@@ -41,7 +32,6 @@ def _only_years(value: str) -> bool:
 
 
 def extract_fields(text: str) -> list[dict]:
-    """Find structured fields with rule-based patterns; overlapping matches keep the first, longest kind."""
     found, taken = [], []
     for kind, rx in _COMPILED:
         for m in rx.finditer(text or ""):
@@ -58,8 +48,6 @@ def extract_fields(text: str) -> list[dict]:
 
 
 class NERExtractor:
-    """People / organisations / locations from a fine-tuned token-classification model."""
-
     def __init__(self, model_name_or_dir: str, device: int | None = None):
         from transformers import pipeline
 

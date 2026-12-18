@@ -1,5 +1,3 @@
-// Build docs/DocBridge_Slides.pptx from docs/slides_data.json (real Kaggle results) and the figures in the repo.
-// Run from the repository root:  python docs/slides_data.py && node docs/build_slides.js
 const pptxgen = require("pptxgenjs");
 const fs = require("fs");
 
@@ -11,7 +9,7 @@ const REPO = "github.com/amerharahsha12-ui/NLP_MultiLang  (branch AMNLP)";
 const f2 = (x) => x.toFixed(2);
 
 const pres = new pptxgen();
-pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
+pres.layout = "LAYOUT_WIDE";
 pres.title = "DocBridge — Cross-lingual Understanding of Official Documents";
 pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
@@ -69,7 +67,6 @@ function textBox(slide, text, opts) {
     ...opts });
 }
 
-// ------------------------------------------------------------------ 1 title
 {
   const s = pres.addSlide({ masterName: "DARK" });
   s.addText("DocBridge", { x: 0.8, y: 1.5, w: 11.5, h: 1.2, fontFace: HEAD, fontSize: 66, bold: true, color: WHITE,
@@ -89,7 +86,6 @@ function textBox(slide, text, opts) {
     "answers questions about them in the user's language. Everything shown was run on real public data on Kaggle.");
 }
 
-// ------------------------------------------------------------------ 2 problem
 {
   const s = content("Official documents don't speak your language",
     "Example: an Arabic speaker in Germany receives a German form, or an office receives Arabic letters. " +
@@ -109,7 +105,6 @@ function textBox(slide, text, opts) {
   });
 }
 
-// ------------------------------------------------------------------ 3 system
 {
   const s = content("DocBridge: one pipeline, three tabs",
     "Tesseract reads the page, the language is detected, XLM-RoBERTa and regex rules extract the fields, " +
@@ -128,7 +123,6 @@ function textBox(slide, text, opts) {
   });
 }
 
-// ------------------------------------------------------------------ 4 experiments
 {
   const s = content("Every component was chosen by an experiment",
     "Each experiment compares classical machine learning with deep learning on real data, for one stage of the pipeline.");
@@ -152,7 +146,6 @@ function textBox(slide, text, opts) {
   });
 }
 
-// ------------------------------------------------------------------ 5 data
 {
   const s = content("All data is real and public",
     "No synthetic data anywhere. The sample documents in the app come from the same datasets, with their ground truth.");
@@ -172,7 +165,6 @@ function textBox(slide, text, opts) {
     { x: 0.6, y: 5.75, w: 12.1, h: 0.5, fontSize: 15, italic: true, color: SLATE });
 }
 
-// ------------------------------------------------------------------ 6 OCR
 {
   const engines = Object.keys(D.ocr);
   const short = (e) => e.replace("Qwen2.5-VL-3B-Instruct (VLM)", "Qwen2.5-VL (VLM)").replace(" + preprocessing", " + prep.");
@@ -199,7 +191,6 @@ function textBox(slide, text, opts) {
     { x: 8.9, y: 5.2, w: 3.9, h: 1.2, fontSize: 14, italic: true, color: SLATE });
 }
 
-// ------------------------------------------------------------------ 7 NER
 {
   const order = ["CRF", "BiLSTM-CRF", "mBERT", "XLM-RoBERTa-base"];
   const mean = (m) => (D.ner[m].ar + D.ner[m].de + D.ner[m].en) / 3;
@@ -219,7 +210,6 @@ function textBox(slide, text, opts) {
     { x: 8.9, y: 5.3, w: 3.9, h: 1.1, fontSize: 14, italic: true, color: SLATE });
 }
 
-// ------------------------------------------------------------------ 8 zero-shot
 {
   const s = content("Training on Arabic is not optional",
     "Same transformers, trained on English only (zero-shot) versus on all three languages. Arabic collapses without " +
@@ -240,7 +230,6 @@ function textBox(slide, text, opts) {
     showTitle: true, title: "XLM-RoBERTa F1 by test language", valAxisMinVal: 0, valAxisMaxVal: 1, ...CHART_BASE() });
 }
 
-// ------------------------------------------------------------------ 9 retrieval
 {
   const order = ["Word2Vec CBOW", "Word2Vec Skip-gram", "TF-IDF", "TF-IDF + AR stem + stopwords", "BM25", "BM25 + AR stem",
     "LaBSE", "multilingual-e5-base", "BGE-M3"];
@@ -260,7 +249,6 @@ function textBox(slide, text, opts) {
     { x: 9.2, y: 5.4, w: 3.6, h: 1.0, fontSize: 14, italic: true, color: SLATE });
 }
 
-// ------------------------------------------------------------------ 10 heatmap
 {
   const s = content("BGE-M3 works for every language pair",
     "Recall@1 of BGE-M3 for each question language (rows) and document language (columns). Chance level is below 0.001 " +
@@ -274,7 +262,6 @@ function textBox(slide, text, opts) {
   items.forEach(([v, l, c], i) => stat(s, 7.6, 1.5 + i * 1.75, 5.1, v, l, c));
 }
 
-// ------------------------------------------------------------------ 11 QA
 {
   const models = Object.keys(D.qa);
   const big = "Qwen2.5-7B-Instruct";
@@ -294,7 +281,6 @@ function textBox(slide, text, opts) {
     { x: 8.9, y: 5.3, w: 3.9, h: 1.1, fontSize: 14, italic: true, color: SLATE });
 }
 
-// ------------------------------------------------------------------ 12 demo read/extract
 {
   const s = content("Demo · Read and Extract a German form",
     "A real German application form from XFUND. Read: Tesseract gives the full text, checkboxes included. Extract: " +
@@ -308,7 +294,6 @@ function textBox(slide, text, opts) {
     { x: 0.6, y: 5.2, w: 12.1, h: 1.3, fontSize: 15, paraSpaceAfter: 6 });
 }
 
-// ------------------------------------------------------------------ 13 demo ask
 {
   const s = content("Demo · Ask in Arabic about a German document",
     "The question is in Arabic, the document in German. e5 retrieves the German passages, shown with their scores, and " +
@@ -325,7 +310,6 @@ function textBox(slide, text, opts) {
     { x: 0.6, y: 5.85, w: 12.1, h: 0.6, fontSize: 15, color: SLATE, italic: true });
 }
 
-// ------------------------------------------------------------------ 14 lessons
 {
   const s = content("What we learned",
     "Four take-aways from the experiments, and the limits of what we measured.");
@@ -344,7 +328,6 @@ function textBox(slide, text, opts) {
   });
 }
 
-// ------------------------------------------------------------------ 15 conclusion
 {
   const s = pres.addSlide({ masterName: "DARK" });
   s.addText("Read · Extract · Ask — across Arabic, German and English", { x: 0.8, y: 0.8, w: 11.7, h: 1.0,

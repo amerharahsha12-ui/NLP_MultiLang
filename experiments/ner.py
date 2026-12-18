@@ -1,12 +1,3 @@
-"""Experiment 2 — multilingual named-entity recognition (IOB tags, course ch. 5) on WikiANN.
-
-Models, from classical to deep learning:
-  * CRF with hand-crafted word features (course ch. 3: word shape, affixes, neighbours)
-  * BiLSTM-CRF with word embeddings + character CNN, trained from scratch (PyTorch)
-  * mBERT and XLM-RoBERTa-base fine-tuned for token classification (transformers)
-Trained on Arabic + German + English together and tested per language; the transformers are also
-trained on English only and tested on Arabic / German (zero-shot cross-lingual transfer).
-"""
 import os
 import random
 import time
@@ -26,7 +17,6 @@ def evaluate_tags(gold: list[list[str]], pred: list[list[str]]) -> dict:
             "f1": float(f1_score(gold, pred, zero_division=0))}
 
 
-# ------------------------------------------------------------------ CRF (classical ML)
 def _shape(word: str) -> str:
     return "".join("X" if c.isupper() else "x" if c.islower() else "d" if c.isdigit() else c for c in word)[:6]
 
@@ -69,10 +59,7 @@ class CRFTagger:
         return [list(p) for p in self.crf.predict([self._sent(t) for t in sentences])]
 
 
-# ------------------------------------------------------------------ BiLSTM-CRF (deep learning)
 class BiLSTMCRFTagger:
-    """Word embeddings + char-CNN -> 2-layer BiLSTM -> CRF output layer."""
-
     def __init__(self, word_dim=100, char_dim=30, char_filters=50, hidden=128, epochs=5, batch_size=32,
                  lr=1e-3, device=None, seed=42):
         self.cfg = dict(word_dim=word_dim, char_dim=char_dim, char_filters=char_filters, hidden=hidden)
@@ -173,9 +160,7 @@ class BiLSTMCRFTagger:
         return out
 
 
-# ------------------------------------------------------------------ transformers
 def align_labels(word_ids: list, tags: list[str], label2id: dict) -> list[int]:
-    """Label only the first sub-token of each word; other sub-tokens and specials get -100."""
     out, prev = [], None
     for wid in word_ids:
         out.append(-100 if wid is None or wid == prev else label2id[tags[wid]])
@@ -185,7 +170,6 @@ def align_labels(word_ids: list, tags: list[str], label2id: dict) -> list[int]:
 
 def train_transformer(model_name: str, train: list[dict], eval_sets: dict[str, list[dict]], out_dir: str,
                       epochs: int = 3, batch_size: int = 32, lr: float = 3e-5, save: bool = False) -> dict:
-    """Fine-tune a transformer for token classification; returns {test_name: metrics}."""
     import torch
     from datasets import Dataset
     from transformers import (AutoModelForTokenClassification, AutoTokenizer, DataCollatorForTokenClassification,
@@ -234,7 +218,6 @@ def train_transformer(model_name: str, train: list[dict], eval_sets: dict[str, l
 
 def train_app_model(out_dir: str, model_name: str = "xlm-roberta-base", n_train: int = 6000, epochs: int = 2,
                     loader=None) -> dict:
-    """Train (and save) the multilingual NER model used by the app's Extract tab."""
     from experiments.data import LANGS, load_wikiann
 
     loader = loader or load_wikiann
@@ -244,7 +227,6 @@ def train_app_model(out_dir: str, model_name: str = "xlm-roberta-base", n_train:
     return train_transformer(model_name, train, tests, out_dir, epochs=epochs, save=True)
 
 
-# ------------------------------------------------------------------ experiment
 def run(out_dir: str, quick: bool = False, n_train: int = 20000, n_test: int = 3000, loader=None) -> pd.DataFrame:
     from experiments.data import LANGS, load_wikiann
 

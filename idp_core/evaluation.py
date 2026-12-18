@@ -1,4 +1,3 @@
-"""Simple OCR quality metric: share of reference words found in the OCR output."""
 import re
 from collections import Counter
 
@@ -11,7 +10,6 @@ def _tokens(text: str) -> Counter:
 
 
 def token_recall(reference: str, hypothesis: str) -> float:
-    """Fraction of reference tokens (with multiplicity) that appear in the hypothesis."""
     ref, hyp = _tokens(reference), _tokens(hypothesis)
     total = sum(ref.values())
     if total == 0:

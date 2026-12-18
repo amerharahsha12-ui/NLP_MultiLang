@@ -96,7 +96,7 @@ def test_vlm_retries_with_a_smaller_image_after_out_of_memory():
             return "text"
 
     eng = FakeVLM(max_side=1280)
-    eng.model = object()  # skip loading the real model
+    eng.model = object()
     assert eng.read(Image.new("RGB", (2000, 1000), "white"), "de") == "text"
     assert sizes[0] == 1280 and sizes[1] < 1280
 

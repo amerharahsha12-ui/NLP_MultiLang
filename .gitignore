@@ -1,6 +1,5 @@
 .superpowers/
 
-# Office lock files and local scratch
 ~$*
 __pycache__/
 .pytest_cache/

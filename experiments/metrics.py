@@ -1,4 +1,3 @@
-"""Evaluation metrics shared by all experiments (OCR, QA, retrieval)."""
 import re
 import string
 import unicodedata
@@ -7,7 +6,7 @@ from collections import Counter
 from rapidfuzz.distance import Levenshtein
 
 _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹٫٬", "01234567890123456789.,")
-_AR_DIACRITICS = re.compile(r"[ً-ْٰـ]")  # harakat, dagger alef, tatweel
+_AR_DIACRITICS = re.compile(r"[ً-ْٰـ]")
 _AR_ALEF = re.compile(r"[إأآٱ]")
 _PUNCT = set(string.punctuation) | {"،", "؛", "؟", "«", "»", "„", "“", "”", "’", "‘", "–", "—"}
 _ARTICLES = {
@@ -17,7 +16,6 @@ _ARTICLES = {
 
 
 def normalize_text(text: str, lang: str | None = None) -> str:
-    """Unicode-normalise, unify digits and (for Arabic) remove diacritics/tatweel, unify alef and ya."""
     text = unicodedata.normalize("NFKC", text or "").translate(_DIGITS)
     if lang == "ar" or re.search(r"[؀-ۿ]", text):
         text = _AR_DIACRITICS.sub("", text)
@@ -26,7 +24,6 @@ def normalize_text(text: str, lang: str | None = None) -> str:
 
 
 def cer(reference: str, hypothesis: str, lang: str | None = None) -> float:
-    """Character error rate (edit distance / reference length), capped at 1.0."""
     ref, hyp = normalize_text(reference, lang), normalize_text(hypothesis, lang)
     if not ref:
         return 0.0 if not hyp else 1.0
@@ -34,7 +31,6 @@ def cer(reference: str, hypothesis: str, lang: str | None = None) -> float:
 
 
 def wer(reference: str, hypothesis: str, lang: str | None = None) -> float:
-    """Word error rate, capped at 1.0."""
     ref, hyp = normalize_text(reference, lang).split(), normalize_text(hypothesis, lang).split()
     if not ref:
         return 0.0 if not hyp else 1.0
@@ -42,10 +38,9 @@ def wer(reference: str, hypothesis: str, lang: str | None = None) -> float:
 
 
 def _qa_tokens(text: str, lang: str) -> list[str]:
-    """MLQA/SQuAD-style answer normalisation: lowercase, strip punctuation and articles."""
     text = normalize_text(text, lang).lower()
     text = "".join(" " if ch in _PUNCT and ch not in ",." else ch for ch in text)
-    text = re.sub(r"(?<!\d)[.,]|[.,](?!\d)", " ", text)  # keep decimal separators like 3,7
+    text = re.sub(r"(?<!\d)[.,]|[.,](?!\d)", " ", text)
     tokens = text.split()
     if lang == "ar":
         tokens = [t[2:] if t.startswith("ال") and len(t) > 3 else t for t in tokens]
@@ -73,7 +68,6 @@ def token_f1(prediction: str, golds: list[str], lang: str) -> float:
 
 
 def retrieval_scores(ranked_ids: list[list[str]], gold_ids: list[str], ks=(1, 5, 10)) -> dict:
-    """Recall@k for each k and MRR@10 over queries (one relevant document per query)."""
     n = len(gold_ids)
     scores = {f"recall@{k}": sum(g in r[:k] for r, g in zip(ranked_ids, gold_ids)) / n for k in ks}
     rr = [1.0 / (r[:10].index(g) + 1) if g in r[:10] else 0.0 for r, g in zip(ranked_ids, gold_ids)]

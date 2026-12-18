@@ -1,9 +1,3 @@
-"""Build docs/DocBridge_Documentation.docx from the real experiment results in results/.
-
-Run from the repository root:  python docs/build_documentation.py
-All numbers in the document are read from the CSV files, so re-running after a new
-Kaggle run updates the text and tables.
-"""
 import os
 
 import pandas as pd
@@ -37,7 +31,6 @@ def f3(x):
     return f"{x:.3f}"
 
 
-# ---------------------------------------------------------------- document helpers
 doc = Document()
 sec = doc.sections[0]
 sec.page_width, sec.page_height = Cm(21), Cm(29.7)
@@ -125,7 +118,6 @@ def shade(cell, hex_fill):
 
 
 def table(header, rows, caption, widths=None, bold_best=None):
-    """bold_best: set of (row, col) cells to bold."""
     TAB[0] += 1
     para(f"Table {TAB[0]}. {caption}", italic=True, size=9.5, color=GREY)
     t = doc.add_table(rows=1 + len(rows), cols=len(header))
@@ -159,7 +151,6 @@ def page_break():
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
 
-# ---------------------------------------------------------------- numbers used in the text
 ret_m = ret.groupby(["retriever", "cross_lingual"])[["recall@1", "recall@5", "mrr@10"]].mean()
 best_ret = ret_m.xs(True, level="cross_lingual")["mrr@10"].idxmax()
 qa_m = qa.groupby(["model", "mode"])["f1"].mean()
@@ -173,7 +164,6 @@ zs = ner[ner.train_lang.str.contains("zero")]
 ocr_valid = ocr[ocr.cer < 0.999]
 ocr_failed = ocr[ocr.cer >= 0.999]
 
-# ---------------------------------------------------------------- title page
 for _ in range(5):
     doc.add_paragraph()
 t = doc.add_paragraph(style="Title")
@@ -193,7 +183,6 @@ para("All experiments were run on Kaggle (NVIDIA T4 GPUs) on real, public datase
      size=10, align=WD_ALIGN_PARAGRAPH.CENTER, color=GREY)
 page_break()
 
-# ---------------------------------------------------------------- abstract
 doc.add_heading("Abstract", 1)
 para(
     "People and offices increasingly handle official documents written in a language they do not read well — "
@@ -217,7 +206,6 @@ para(
 )
 page_break()
 
-# ---------------------------------------------------------------- contents
 doc.add_heading("Contents", 1)
 for line in ["1  Introduction", "2  Course concepts used", "3  Data", "4  System architecture",
              "5  Experiment 1 — OCR", "6  Experiment 2 — Named-entity recognition",
@@ -227,7 +215,6 @@ for line in ["1  Introduction", "2  Course concepts used", "3  Data", "4  System
     para(line)
 page_break()
 
-# ---------------------------------------------------------------- 1 introduction
 heading("Introduction", 1)
 heading("Problem", 2)
 para(
@@ -254,7 +241,6 @@ bullets([
     "CSV files and figures in the repository.",
 ])
 
-# ---------------------------------------------------------------- 2 course concepts
 heading("Course concepts used", 1)
 para("The project applies the course material at every stage:")
 table(["Course topic", "Where it is used"], [
@@ -272,7 +258,6 @@ table(["Course topic", "Where it is used"], [
     ["Language models, RAG", "Qwen2.5-Instruct with and without retrieved context (Exp. 4, app)"],
 ], "Course concepts and where they appear in DocBridge.", widths=[5, 11.4])
 
-# ---------------------------------------------------------------- 3 data
 heading("Data", 1)
 para("All data are real and publicly available; nothing was generated or synthesised. Sample documents used in "
      "the application (samples/) are taken from the same datasets, with their ground-truth transcriptions.")
@@ -293,7 +278,6 @@ para(f"Sizes. OCR: {ocr_docs.doc.nunique() // 1} pages ({ocr_docs.groupby('lang'
      f"({pairs.n_docs.min():,}–{pairs.n_docs.max():,} paragraphs). QA: 60 questions per pair, 9 pairs, 2 models, 3 "
      f"conditions ({len(qa) * 60:,} generated answers).")
 
-# ---------------------------------------------------------------- 4 architecture
 heading("System architecture", 1)
 figure("docs/figures/architecture.png", "DocBridge pipeline and the Gradio application.", width=16.4)
 bullets([
@@ -314,7 +298,6 @@ bullets([
                      "question's language."),
 ])
 
-# ---------------------------------------------------------------- 5 OCR
 heading("Experiment 1 — OCR", 1)
 heading("Setup", 2)
 para("Research question: which OCR engine reads real Arabic, German and English documents best, and at what "
@@ -363,7 +346,6 @@ if len(ocr_failed):
     para(f"Note: {failed} failed on every page (GPU out of memory in fp32 on a 16 GB T4); these cells are reported "
          f"as CER 1.0 and excluded from the comparison above.", italic=True, color=GREY)
 
-# ---------------------------------------------------------------- 6 NER
 heading("Experiment 2 — Named-entity recognition", 1)
 heading("Setup", 2)
 para("Research question: how much do deep and multilingual models improve entity extraction over a classical "
@@ -418,7 +400,6 @@ para(f"Multilingual training is essential for Arabic. Trained on English only, A
      f"much vocabulary with English, loses far less. This is why the application's NER model is trained on all "
      f"three languages.")
 
-# ---------------------------------------------------------------- 7 retrieval
 heading("Experiment 3 — Cross-lingual retrieval", 1)
 heading("Setup", 2)
 para("Research question: given a question in one language, which method finds the paragraph that contains the "
@@ -468,7 +449,6 @@ para("The absolute numbers reflect a hard setting: the correct paragraph must be
      "guessing would give Recall@1 below 0.001. A single document in the application has only a few dozen "
      "chunks, which makes retrieval much easier.")
 
-# ---------------------------------------------------------------- 8 QA
 heading("Experiment 4 — Answer generation (RAG + LLM)", 1)
 heading("Setup", 2)
 para("Research question: does retrieval actually improve the answers of an LLM, across languages, and how much "
@@ -506,7 +486,6 @@ para(f"The larger model is better in every condition (RAG F1 {f3(qa_m[(big, 'rag
 para("EM and F1 are strict: a correct answer phrased differently from the gold span, or with extra words, scores "
      "low. The numbers are best read as a comparison between conditions rather than as absolute accuracy.")
 
-# ---------------------------------------------------------------- 9 app
 heading("The application", 1)
 para("The Gradio application packages the pipeline into three tabs. The screenshots below were taken on Kaggle "
      "with a real German application form from XFUND.")
@@ -520,7 +499,6 @@ para("The extraction view also shows typical errors: the street name 'Neversstra
      "'Never', and the Arabic answer kept one German word ('laboratorien'). Such errors are visible to the user "
      "because the retrieved passages are always shown next to the answer.")
 
-# ---------------------------------------------------------------- 10 discussion
 heading("Discussion and limitations", 1)
 bullets([
     ("Classical vs deep learning. ", "Classical methods are strong baselines inside one language (BM25, CRF) and "
@@ -537,7 +515,6 @@ bullets([
     ("Hardware. ", "Qwen2.5-VL needs fp32 on T4 GPUs (fp16 overflows), which makes it slow and memory-hungry."),
 ])
 
-# ---------------------------------------------------------------- 11 conclusion
 heading("Conclusion and future work", 1)
 para("DocBridge reads, extracts and answers questions about official documents across Arabic, German and English. "
      "Four experiments on real data show where deep learning is necessary: cross-lingual retrieval, multilingual "
@@ -549,7 +526,6 @@ bullets(["Fine-tune NER on document-specific data (forms, invoices) and add fiel
          "Offer the OCR engine as a choice, using the deep models for difficult scans.",
          "Evaluate the full pipeline end to end on documents with question–answer annotations."])
 
-# ---------------------------------------------------------------- 12 reproducibility
 heading("Reproducibility", 1)
 para("Code, notebooks, results and this document are in the repository: ").add_run(REPO)
 table(["Path", "Content"], [
@@ -563,7 +539,6 @@ table(["Path", "Content"], [
 para("To reproduce an experiment: import its notebook on Kaggle, choose GPU T4 x2 and Internet On, and run all "
      "cells; outputs are written to results/<experiment>/.")
 
-# ---------------------------------------------------------------- references
 doc.add_heading("References", 1)
 for ref in [
     "Heakl, A. et al. (2025). KITAB-Bench: A Comprehensive Multi-Domain Benchmark for Arabic OCR and Document Understanding.",
@@ -587,7 +562,6 @@ for ref in [
 ]:
     doc.add_paragraph(ref, style="List Number")
 
-# page numbers in the footer
 fp = sec.footer.paragraphs[0]
 fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
 run = fp.add_run()

@@ -56,8 +56,6 @@ def test_dense_retriever_with_fake_model():
 
 
 class FakeEmbedderAdapter:
-    """Mimics SentenceTransformer.encode on top of the bag-of-words fake."""
-
     def encode(self, texts, normalize_embeddings=True, batch_size=64, show_progress_bar=False, **kw):
         return FakeEmbedder().embed_passages([t.split(": ", 1)[-1] for t in texts])
 

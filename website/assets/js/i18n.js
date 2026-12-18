@@ -1,5 +1,3 @@
-/* DocBridge — all website text in English and Arabic.
-   {name} placeholders are filled in app.js with numbers read from results.js, so no figure is typed by hand. */
 window.I18N = {
   en: {
     langBtn: "العربية",
@@ -11,7 +9,7 @@ window.I18N = {
     homeTitle: "Documents that <span>cross languages</span>",
     homeLede: "An Arabic speaker in Germany receives a German form. An office receives letters in Arabic. DocBridge reads the scanned page, pulls out the facts that matter — names, dates, amounts, IBANs — and answers questions about it in the reader's own language.",
     ctaTry: "Try it on real documents", ctaExp: "See the experiments", ctaIdea: "Read the idea",
-    heroCap: "Live: the page is scanned, its key facts are tagged, and a question in one language is answered from a document in another.",
+    heroCap: "Replay of a real run of the app on the German form de_02 (XFUND): read, extract, then a question in Arabic.",
     tileDocs: "OCR pages, read by 4 engines", tilePairs: "language pairs for search and answers",
     tileNer: "best NER F1 (AR + DE + EN)", tileMrr: "cross-lingual MRR, best retriever",
     tileRag: "higher answer F1 with retrieval", tileTests: "unit tests, all passing",
@@ -29,7 +27,6 @@ window.I18N = {
     authorName: "Amer Al-Harahsheh",
     authorRole: "Design, code, experiments and application — NLP course, project-based learning.",
 
-    /* ---------- idea ---------- */
     ideaEyebrow: "Our project in one page",
     ideaTitle: "When a document speaks <span>another language</span>",
     ideaLede: "This page explains the idea step by step. No NLP background needed.",
@@ -71,7 +68,6 @@ window.I18N = {
       ["Zero-shot", "Testing a model on a language it was never trained on."],
     ],
 
-    /* ---------- try it ---------- */
     tryEyebrow: "Real documents · live extraction in your browser",
     tryTitle: "Try it",
     tryLede: "Pick a real document from the datasets. On the right is its reference transcription; DocBridge's rule-based matchers run on it right here in your browser and highlight the fields they find. You can also paste your own text.",
@@ -90,7 +86,6 @@ window.I18N = {
       ["3 · Ask (Arabic)", "cross-lingual answer", "demo_3_ask_ar.png", "The same German document, asked in Arabic: \"What is this document about?\". The answer comes back in Arabic. One German word slipped into it — a limit of the model that we report as it is."],
     ],
 
-    /* ---------- experiments ---------- */
     expEyebrow: "Four experiments · real data · Kaggle T4 GPUs",
     expTitle: "Experiments",
     expLede: "Each stage of the pipeline was chosen by a controlled comparison of classical methods and deep-learning models on real, public benchmarks. Every number below comes from the result files in the repository.",
@@ -127,7 +122,6 @@ window.I18N = {
     },
     tblModel: "Model", tblEngine: "Engine", tblMethod: "Method", tblMean: "mean",
 
-    /* ---------- data ---------- */
     dataEyebrow: "Real, public data only — nothing generated",
     dataTitle: "About the data",
     dataLede: "Every experiment uses published benchmarks with human annotations. The sample documents on the Try it page come from the same datasets, together with their ground truth.",
@@ -154,14 +148,12 @@ window.I18N = {
     ],
     topicCol: "Course topic", whereCol: "Where it is used",
 
-    /* ---------- code ---------- */
     codeEyebrow: "Open source · tested",
     codeTitle: "The code",
     codeLede: "Browse every Python file of the project. The full repository, with the Kaggle notebooks and results, is on <a href=\"https://github.com/amerharahsha12-ui/NLP_MultiLang/tree/AMNLP\" target=\"_blank\" rel=\"noopener\">GitHub (branch AMNLP)</a>.",
     codeSearch: "Search files and code…", copy: "Copy", copied: "Copied", files: "files", lines: "lines",
     groups: { app: "Application", idp_core: "Pipeline (idp_core)", experiments: "Experiments", scripts: "Scripts", tests: "Tests" },
 
-    /* ---------- deck ---------- */
     deck: {
       title: "Doc<span>Bridge</span>", sub: "Cross-lingual understanding of official documents in Arabic, German and English — OCR, NER, retrieval and LLMs.",
       problem: "Official documents don't speak your language",
@@ -183,7 +175,7 @@ window.I18N = {
     homeTitle: "مستندات <span>تعبر اللغات</span>",
     homeLede: "شخص يتحدث العربية في ألمانيا يصله نموذج ألماني، ومكتب تصله رسائل بالعربية. DocBridge يقرأ الصفحة الممسوحة، ويستخرج المعلومات المهمة — الأسماء والتواريخ والمبالغ وأرقام IBAN — ويجيب عن الأسئلة حولها بلغة القارئ نفسه.",
     ctaTry: "جرّبه على مستندات حقيقية", ctaExp: "شاهد التجارب", ctaIdea: "اقرأ الفكرة",
-    heroCap: "مباشر: تُمسح الصفحة، وتُعلَّم معلوماتها المهمة، ويُجاب عن سؤال بلغة من مستند بلغة أخرى.",
+    heroCap: "إعادة لتشغيل حقيقي للتطبيق على النموذج الألماني de_02 (XFUND): قراءة، ثم استخراج، ثم سؤال بالعربية.",
     tileDocs: "صفحة OCR قرأتها 4 محركات", tilePairs: "أزواج لغوية للبحث والإجابة",
     tileNer: "أفضل F1 لاستخراج الكيانات", tileMrr: "MRR عبر اللغات لأفضل مسترجِع",
     tileRag: "ضعفًا في جودة الإجابة مع الاسترجاع", tileTests: "اختبار وحدة، كلها ناجحة",

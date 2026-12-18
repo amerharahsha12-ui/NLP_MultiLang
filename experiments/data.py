@@ -1,11 +1,3 @@
-"""Loaders for the real datasets used in the experiments.
-
-MLQA v1 (Lewis et al., 2020)       — cross-lingual QA, Arabic/German/English (CC BY-SA 3.0)
-WikiANN (Pan et al., 2017)         — named entities, IOB tags (ODC-BY)
-KITAB-Bench (Heakl et al., 2025)   — real Arabic document pages with reviewed ground truth (Apache-2.0)
-XFUND-de (Xu et al., 2022)         — real German forms
-SROIE (Huang et al., 2019)         — real English receipts (CC BY 4.0)
-"""
 import hashlib
 import io
 import json
@@ -19,14 +11,7 @@ LANGS = ("ar", "de", "en")
 DEFAULT_CACHE = os.environ.get("AMNLP_CACHE", os.path.join(os.path.expanduser("~"), ".cache", "amnlp"))
 
 
-# ---------------------------------------------------------------- MLQA
 def parse_mlqa_file(path_or_obj, limit: int | None = None):
-    """Parse one SQuAD-format MLQA file into (queries, corpus).
-
-    queries: list of {id, question, answers, context_id}; corpus: {context_id: context}.
-    The corpus always holds every context in the file (it is the search space); `limit`
-    only limits the number of queries.
-    """
     data = json.load(open(path_or_obj, encoding="utf-8")) if isinstance(path_or_obj, str) else json.load(path_or_obj)
     queries, corpus = [], {}
     for article in data["data"]:
@@ -54,15 +39,12 @@ def _mlqa_zip(cache_dir: str = DEFAULT_CACHE) -> str:
 
 def load_mlqa_pair(q_lang: str, c_lang: str, split: str = "test", limit: int | None = None,
                    cache_dir: str = DEFAULT_CACHE):
-    """Questions in `q_lang` about contexts in `c_lang` (MLQA v1 dev/test)."""
     name = f"MLQA_V1/{split}/{split}-context-{c_lang}-question-{q_lang}.json"
     with zipfile.ZipFile(_mlqa_zip(cache_dir)) as z, z.open(name) as f:
         return parse_mlqa_file(io.TextIOWrapper(f, encoding="utf-8"), limit=limit)
 
 
-# ---------------------------------------------------------------- WikiANN
 def load_wikiann(lang: str, split: str, limit: int | None = None) -> list[dict]:
-    """WikiANN sentences as {tokens, tags} with string IOB tags (PER / ORG / LOC)."""
     from datasets import load_dataset
 
     ds = load_dataset("unimelb-nlp/wikiann", lang, split=split)
@@ -72,14 +54,13 @@ def load_wikiann(lang: str, split: str, limit: int | None = None) -> list[dict]:
     return [{"tokens": r["tokens"], "tags": [names[t] for t in r["ner_tags"]]} for r in ds]
 
 
-# ---------------------------------------------------------------- OCR pages
 def _strip_markdown(md: str) -> str:
-    md = re.sub(r"<[^>]+>", " ", md)                    # html tags (tables)
-    md = re.sub(r"\bimage here\b", " ", md, flags=re.I)  # KITAB placeholder for figures
-    md = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", md)        # images
-    md = re.sub(r"^\s{0,3}#{1,6}\s*", "", md, flags=re.M)  # headings
-    md = re.sub(r"^[\s|:\-]*-{3,}[\s|:\-]*$", " ", md, flags=re.M)  # table separator rows
-    md = re.sub(r"[*_`>|]+", " ", md)                   # emphasis, code, quotes, table pipes
+    md = re.sub(r"<[^>]+>", " ", md)
+    md = re.sub(r"\bimage here\b", " ", md, flags=re.I)
+    md = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", md)
+    md = re.sub(r"^\s{0,3}#{1,6}\s*", "", md, flags=re.M)
+    md = re.sub(r"^[\s|:\-]*-{3,}[\s|:\-]*$", " ", md, flags=re.M)
+    md = re.sub(r"[*_`>|]+", " ", md)
     return " ".join(md.split())
 
 
@@ -95,7 +76,6 @@ OCR_SOURCES = {
 
 
 def load_ocr_samples(lang: str, limit: int = 20) -> list[dict]:
-    """Real document images with ground-truth text: {id, image (PIL), reference, source, lang}."""
     from datasets import load_dataset
 
     src = OCR_SOURCES[lang]

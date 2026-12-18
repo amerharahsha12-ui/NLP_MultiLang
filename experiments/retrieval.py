@@ -1,9 +1,3 @@
-"""Experiment 3 — cross-lingual passage retrieval on MLQA (Arabic / German / English).
-
-Compares classical lexical models (TF-IDF, BM25 — course ch. 13), Arabic stemming and stop-word
-removal (ch. 4, 6), word embeddings trained with Word2Vec CBOW / Skip-gram (ch. 10) and
-multilingual transformer sentence encoders (LaBSE, multilingual-e5, BGE-M3).
-"""
 import os
 import re
 import time
@@ -99,8 +93,6 @@ class BM25Retriever:
 
 
 class Word2VecRetriever:
-    """Average of Word2Vec vectors (sg=0: CBOW, sg=1: Skip-gram) trained on the corpus itself."""
-
     def __init__(self, sg: int = 0, dim: int = 100, window: int = 5, epochs: int = 10):
         self.sg, self.dim, self.window, self.epochs = sg, dim, window, epochs
 
@@ -127,8 +119,6 @@ class Word2VecRetriever:
 
 
 class DenseRetriever:
-    """Multilingual sentence encoder (sentence-transformers) with cosine similarity."""
-
     _models = {}
 
     def __init__(self, model_name: str, query_prefix: str = "", passage_prefix: str = "", model=None,
@@ -182,7 +172,6 @@ DEFAULT_RETRIEVERS = {
 
 def run(out_dir: str, quick: bool = False, pairs=None, retrievers=None, loader=load_mlqa_pair,
         n_queries: int = 1000) -> pd.DataFrame:
-    """Evaluate every retriever on every (question language, context language) pair."""
     os.makedirs(out_dir, exist_ok=True)
     pairs = pairs or ALL_PAIRS
     retrievers = retrievers or DEFAULT_RETRIEVERS
@@ -192,13 +181,13 @@ def run(out_dir: str, quick: bool = False, pairs=None, retrievers=None, loader=l
     for q_lang, c_lang in pairs:
         queries, corpus = loader(q_lang, c_lang, split="test", limit=limit)
         ids, texts = list(corpus), list(corpus.values())
-        if quick:  # small search space: gold contexts + 200 distractors
+        if quick:
             gold = {q["context_id"] for q in queries}
             ids = list(dict.fromkeys([i for i in ids if i in gold] + ids[:200]))
             texts = [corpus[i] for i in ids]
         for name, factory in retrievers.items():
             r = factory()
-            if isinstance(r, DenseRetriever):  # reuse the loaded model and its embedding cache
+            if isinstance(r, DenseRetriever):
                 r = instances.setdefault(name, r)
             t0 = time.time()
             r.fit(ids, texts)

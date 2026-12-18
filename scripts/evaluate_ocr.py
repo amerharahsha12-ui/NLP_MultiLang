@@ -1,10 +1,3 @@
-"""Measure OCR quality on the downloaded samples.
-
-    python scripts/evaluate_ocr.py --samples samples
-
-For every samples/<lang>/<name>.jpg with a matching .txt reference, prints token recall
-(share of reference words the OCR found) per document and the average per language.
-"""
 import argparse
 import glob
 import os
@@ -12,8 +5,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from idp_core.evaluation import token_recall  # noqa: E402
-from idp_core.ocr import TesseractOCR, detect_language  # noqa: E402
+from idp_core.evaluation import token_recall
+from idp_core.ocr import TesseractOCR, detect_language
 
 
 def main():

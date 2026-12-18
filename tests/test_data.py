@@ -16,7 +16,7 @@ def test_parse_mlqa_builds_unique_corpus():
 
 def test_parse_mlqa_limit():
     queries, corpus = parse_mlqa_file(FIX, limit=1)
-    assert len(queries) == 1 and len(corpus) == 2  # corpus stays complete: it is the search space
+    assert len(queries) == 1 and len(corpus) == 2
 
 
 def test_strip_markdown_reference():

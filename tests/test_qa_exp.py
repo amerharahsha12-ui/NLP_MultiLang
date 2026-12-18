@@ -7,8 +7,6 @@ QUERIES = [{"id": "q1", "question": "Hauptstadt Deutschlands?", "answers": ["Ber
 
 
 class Oracle:
-    """Answers with the gold span if it is visible in the prompt, otherwise 'unknown'."""
-
     def __init__(self):
         self.prompts = []
 

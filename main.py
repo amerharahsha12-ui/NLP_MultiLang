@@ -1,9 +1,7 @@
-"""Command-line demo: python main.py IMAGE "question" [more questions...]
-
-Runs the full pipeline with the real models (needs Tesseract and, for speed, a GPU).
-"""
 import os
 import sys
+
+USAGE = "Usage: python main.py IMAGE \"question\" [more questions...]"
 
 
 def build_pipeline(llm_name: str = "Qwen/Qwen2.5-7B-Instruct"):
@@ -25,7 +23,7 @@ def build_pipeline(llm_name: str = "Qwen/Qwen2.5-7B-Instruct"):
 
 def main(argv):
     if len(argv) < 3:
-        print(__doc__)
+        print(USAGE)
         return 1
     qa = build_pipeline(os.environ.get("IDP_LLM", "Qwen/Qwen2.5-7B-Instruct"))
     info = qa.ingest(argv[1], os.path.basename(argv[1]))

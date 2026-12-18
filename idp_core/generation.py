@@ -1,5 +1,3 @@
-"""Grounded answer generation with an open multilingual LLM (Qwen2.5-Instruct)."""
-
 SYSTEM_PROMPT = (
     "You are an assistant that answers questions about official documents "
     "(invoices, forms, letters) written in Arabic, English or German. "
@@ -11,7 +9,6 @@ SYSTEM_PROMPT = (
 
 
 def build_messages(question: str, chunks: list[dict]) -> list[dict]:
-    """Build chat messages: system rules + numbered context chunks + the user's question."""
     context = "\n\n".join(f"[{i}] {c['text']}" for i, c in enumerate(chunks, 1))
     user = f"Document context:\n{context or '(empty)'}\n\nQuestion: {question}"
     return [
@@ -21,8 +18,6 @@ def build_messages(question: str, chunks: list[dict]) -> list[dict]:
 
 
 class QwenGenerator:
-    """Loads Qwen2.5-Instruct (4-bit on GPU) and generates a reply to chat messages."""
-
     def __init__(self, model_name: str = "Qwen/Qwen2.5-7B-Instruct", load_in_4bit: bool = True):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig

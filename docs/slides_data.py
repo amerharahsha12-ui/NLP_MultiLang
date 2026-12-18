@@ -1,4 +1,3 @@
-"""Export the numbers the slides show (from results/*.csv) to docs/slides_data.json."""
 import json
 
 import pandas as pd

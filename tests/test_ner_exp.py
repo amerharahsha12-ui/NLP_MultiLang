@@ -46,7 +46,7 @@ def test_bilstm_handles_unknown_words():
 
 def test_align_labels_first_subtoken_only():
     label2id = {"O": 0, "B-PER": 1, "I-PER": 2}
-    word_ids = [None, 0, 0, 1, None]  # [CLS] Om ##ar lives [SEP]
+    word_ids = [None, 0, 0, 1, None]
     assert align_labels(word_ids, ["B-PER", "O"], label2id) == [-100, 1, -100, 0, -100]
 
 

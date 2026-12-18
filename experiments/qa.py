@@ -1,11 +1,3 @@
-"""Experiment 4 — answer generation with open LLMs on MLQA (cross-lingual QA).
-
-Compares Qwen2.5-3B-Instruct and Qwen2.5-7B-Instruct (4-bit) under three conditions:
-  closed-book  — the model only sees the question (what the LLM "knows")
-  rag          — the question + top-k passages from a multilingual dense retriever
-  oracle       — the question + the correct passage (upper bound for reading comprehension)
-Metrics: Exact Match and token F1 against the gold answer span (MLQA-style normalisation).
-"""
 import json
 import os
 import time
@@ -29,7 +21,6 @@ LANGUAGE_NAMES = {"ar": "Arabic", "de": "German", "en": "English"}
 
 def qa_messages(question: str, contexts: list[str] | None, answer_lang: str | None = None) -> list[dict]:
     if contexts is None:
-        # MLQA gold answers are in the context language, so the closed-book answer must be too
         hint = f" Answer in {LANGUAGE_NAMES[answer_lang]}." if answer_lang in LANGUAGE_NAMES else ""
         return [{"role": "system", "content": SYSTEM_CLOSED},
                 {"role": "user", "content": f"Question: {question}{hint}\nAnswer:"}]

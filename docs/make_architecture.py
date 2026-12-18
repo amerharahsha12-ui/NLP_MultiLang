@@ -1,4 +1,3 @@
-"""Draw the system architecture figure used in the documentation and slides."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

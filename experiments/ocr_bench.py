@@ -1,11 +1,3 @@
-"""Experiment 1 — OCR engines on real Arabic / German / English documents.
-
-Engines (all deep-learning OCR):
-  * Tesseract 5 — LSTM line recogniser (with and without our OpenCV preprocessing)
-  * EasyOCR     — CRAFT text detector + CRNN (CNN + BiLSTM + CTC) recogniser
-  * Qwen2.5-VL  — vision-language transformer prompted to transcribe the page
-Metrics: character error rate (CER), word error rate (WER), seconds per page.
-"""
 import os
 import time
 
@@ -75,7 +67,6 @@ class QwenVLEngine:
                                          device_map=vlm_device_map(n_gpus)).eval()
 
     def read(self, image, lang):
-        """Transcribe one page; on CUDA out-of-memory, free the cache and retry at a smaller size."""
         import torch
 
         if self.model is None:
@@ -111,7 +102,6 @@ class QwenVLEngine:
 
 
 def vlm_device_map(n_gpus: int) -> str:
-    """With two GPUs (Kaggle T4 x2) keep most weights off GPU 0, where the image activations live."""
     return "balanced_low_0" if n_gpus > 1 else "auto"
 
 
@@ -129,7 +119,6 @@ def _free_gpu() -> None:
 
 
 def vlm_dtype(bf16_supported: bool | None = None):
-    """bf16 where the GPU supports it; otherwise fp32, because Qwen2.5-VL overflows in fp16 (e.g. on a T4)."""
     import torch
 
     if bf16_supported is None:
@@ -147,14 +136,13 @@ def _cuda() -> bool:
 
 
 def benchmark(engines, samples) -> pd.DataFrame:
-    """Run every engine on every sample; a failing page becomes an error row (CER = WER = 1)."""
     rows = []
     for engine in engines:
         for s in samples:
             t0 = time.time()
             try:
                 text, error = engine.read(s["image"], s["lang"]), ""
-            except Exception as exc:  # keep benchmarking the other pages
+            except Exception as exc:
                 text, error = "", f"{type(exc).__name__}: {exc}"
             secs = time.time() - t0
             rows.append({"engine": engine.name, "lang": s["lang"], "doc": s["id"], "source": s.get("source", ""),
@@ -162,7 +150,7 @@ def benchmark(engines, samples) -> pd.DataFrame:
                          "wer": 1.0 if error else wer(s["reference"], text, s["lang"]),
                          "seconds": round(secs, 2), "error": error, "text": text})
             print(f"{engine.name:32s} {s['id']} CER={rows[-1]['cer']:.3f} {secs:.1f}s {error[:60]}")
-        if hasattr(engine, "close"):  # release this engine's GPU memory before the next one loads
+        if hasattr(engine, "close"):
             engine.close()
     return pd.DataFrame(rows)
 
