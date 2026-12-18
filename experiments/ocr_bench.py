@@ -50,6 +50,9 @@ class EasyOCREngine:
         lines = self.readers[lang].readtext(np.asarray(image.convert("RGB")), detail=0, paragraph=True)
         return "\n".join(lines)
 
+    def close(self):
+        self.readers = {}
+
 
 class QwenVLEngine:
     def __init__(self, model_name: str = "Qwen/Qwen2.5-VL-3B-Instruct", max_side: int = 1280,
@@ -67,17 +70,37 @@ class QwenVLEngine:
         except ImportError:
             from transformers import AutoModelForImageTextToText as VLM
         self.processor = AutoProcessor.from_pretrained(self.model_name)
-        self.model = VLM.from_pretrained(self.model_name, torch_dtype=vlm_dtype(), device_map="auto").eval()
+        n_gpus = torch.cuda.device_count() if torch.cuda.is_available() else 0
+        self.model = VLM.from_pretrained(self.model_name, torch_dtype=vlm_dtype(),
+                                         device_map=vlm_device_map(n_gpus)).eval()
 
     def read(self, image, lang):
+        """Transcribe one page; on CUDA out-of-memory, free the cache and retry at a smaller size."""
         import torch
 
         if self.model is None:
             self._load()
-        img = image.convert("RGB")
-        scale = self.max_side / max(img.size)
-        if scale < 1:
-            img = img.resize((int(img.width * scale), int(img.height * scale)))
+        side = self.max_side
+        while True:
+            img = image.convert("RGB")
+            scale = side / max(img.size)
+            if scale < 1:
+                img = img.resize((int(img.width * scale), int(img.height * scale)))
+            try:
+                return self._generate(img)
+            except torch.cuda.OutOfMemoryError:
+                _free_gpu()
+                if side <= 640:
+                    raise
+                side = int(side * 0.75)
+
+    def close(self):
+        self.model = None
+        _free_gpu()
+
+    def _generate(self, img):
+        import torch
+
         messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": VLM_PROMPT}]}]
         prompt = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = self.processor(text=[prompt], images=[img], return_tensors="pt").to(self.model.device)
@@ -85,6 +108,24 @@ class QwenVLEngine:
             out = self.model.generate(**inputs, max_new_tokens=self.max_new_tokens, do_sample=False,
                                       repetition_penalty=1.05)
         return self.processor.batch_decode(out[:, inputs["input_ids"].shape[1]:], skip_special_tokens=True)[0]
+
+
+def vlm_device_map(n_gpus: int) -> str:
+    """With two GPUs (Kaggle T4 x2) keep most weights off GPU 0, where the image activations live."""
+    return "balanced_low_0" if n_gpus > 1 else "auto"
+
+
+def _free_gpu() -> None:
+    import gc
+
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except ImportError:
+        pass
 
 
 def vlm_dtype(bf16_supported: bool | None = None):
@@ -121,6 +162,8 @@ def benchmark(engines, samples) -> pd.DataFrame:
                          "wer": 1.0 if error else wer(s["reference"], text, s["lang"]),
                          "seconds": round(secs, 2), "error": error, "text": text})
             print(f"{engine.name:32s} {s['id']} CER={rows[-1]['cer']:.3f} {secs:.1f}s {error[:60]}")
+        if hasattr(engine, "close"):  # release this engine's GPU memory before the next one loads
+            engine.close()
     return pd.DataFrame(rows)
 
 

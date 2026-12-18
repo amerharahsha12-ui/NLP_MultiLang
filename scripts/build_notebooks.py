@@ -47,7 +47,7 @@ NOTEBOOKS = {
            "KITAB-Bench (Arabic), XFUND (German) and SROIE (English). Metrics: CER, WER, seconds/page. "
            "≈ 45 min on a T4.\n\n" + HEADER),
         setup("tesseract-ocr tesseract-ocr-ara tesseract-ocr-deu", 'easyocr "transformers>=4.49" accelerate'),
-        code("QUICK = False\nfrom experiments import ocr_bench\nsummary = ocr_bench.run('results/ocr', quick=QUICK, per_lang=15)"),
+        code("import os\nos.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'  # less GPU fragmentation for the VLM\nQUICK = False\nfrom experiments import ocr_bench\nsummary = ocr_bench.run('results/ocr', quick=QUICK, per_lang=15)"),
         *show("results/ocr", ["ocr_cer.png", "ocr_seconds.png"], "summary"),
     ],
     "exp2_ner.ipynb": [

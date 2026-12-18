@@ -60,3 +60,49 @@ def test_vlm_dtype_avoids_fp16():
     from experiments.ocr_bench import vlm_dtype
     assert vlm_dtype(bf16_supported=True) == torch.bfloat16
     assert vlm_dtype(bf16_supported=False) == torch.float32
+
+
+def test_benchmark_releases_each_engine_before_the_next():
+    events = []
+
+    class Closable(Perfect):
+        def __init__(self, name):
+            self.name = name
+
+        def read(self, image, lang):
+            events.append(("read", self.name))
+            return super().read(image, lang)
+
+        def close(self):
+            events.append(("close", self.name))
+
+    benchmark([Closable("a"), Closable("b")], SAMPLES)
+    assert events.index(("close", "a")) < events.index(("read", "b"))
+    assert events[-1] == ("close", "b")
+
+
+def test_vlm_retries_with_a_smaller_image_after_out_of_memory():
+    import torch
+
+    from experiments.ocr_bench import QwenVLEngine
+
+    sizes = []
+
+    class FakeVLM(QwenVLEngine):
+        def _generate(self, img):
+            sizes.append(max(img.size))
+            if len(sizes) == 1:
+                raise torch.cuda.OutOfMemoryError("CUDA out of memory")
+            return "text"
+
+    eng = FakeVLM(max_side=1280)
+    eng.model = object()  # skip loading the real model
+    assert eng.read(Image.new("RGB", (2000, 1000), "white"), "de") == "text"
+    assert sizes[0] == 1280 and sizes[1] < 1280
+
+
+def test_vlm_keeps_activations_off_the_first_gpu_when_there_are_two():
+    from experiments.ocr_bench import vlm_device_map
+
+    assert vlm_device_map(2) == "balanced_low_0"
+    assert vlm_device_map(1) == "auto"
