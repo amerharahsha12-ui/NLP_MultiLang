@@ -17,7 +17,7 @@ def code(text):
 
 
 def setup(extra_apt="", extra_pip=""):
-    cmds = ["# Setup: get the AMNLP code and the libraries Kaggle does not have",
+    cmds = ["# Setup: get the DocBridge code (branch AMNLP) and the libraries Kaggle does not have",
             "%cd /kaggle/working",
             f"!rm -rf NLP_MultiLang && git clone -q -b {BRANCH} {REPO}",
             "%cd NLP_MultiLang"]
@@ -78,7 +78,7 @@ NOTEBOOKS = {
               "df.pivot_table(index=['model', 'mode'], columns='cross_lingual', values=['em', 'f1']).round(3)"),
     ],
     "demo_app.ipynb": [
-        md("# AMNLP demo app — Read · Extract · Ask\n\nOpens a public Gradio link. If you add the output of "
+        md("# DocBridge demo app — Read · Extract · Ask\n\nOpens a public Gradio link. If you add the output of "
            "`exp2_ner` as an input to this notebook, its trained NER model is used; otherwise a smaller "
            "XLM-RoBERTa NER model is trained here first (≈ 10 min).\n\n" + HEADER.split('\n\n')[0]),
         setup("tesseract-ocr tesseract-ocr-ara tesseract-ocr-deu"),

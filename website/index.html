@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocBridge — Cross-lingual Understanding of Official Documents</title>
+<meta name="description" content="DocBridge reads official documents in Arabic, German and English, extracts their key information and answers questions about them in the user's language.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235eead4'/%3E%3Cstop offset='1' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='24' height='24' rx='6' fill='url(%23g)'/%3E%3Cpath d='M6 8h9M6 12h12M6 16h7' stroke='%230b1020' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<canvas id="glyphs" dir="ltr" aria-hidden="true"></canvas>
+<div class="tooltip" id="tip" role="tooltip" hidden></div>
+
+<!-- ================= presentation mode ================= -->
+<div class="deck" id="deck" hidden role="dialog" aria-modal="true" aria-labelledby="deckCount">
+  <div class="deck-slide" id="deckSlide"></div>
+  <div class="deck-bar">
+    <span class="deck-brand"><span class="logo sm" aria-hidden="true"></span>DocBridge</span>
+    <div class="deck-prog"><i id="deckProg"></i></div>
+    <span class="deck-keys" data-i18n="deckKeys"></span>
+    <div class="deck-ctl">
+      <button id="deckPrev" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <b id="deckCount" dir="ltr"></b>
+      <button id="deckNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button id="deckFull" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="deckExit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span data-i18n="deckExit"></span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= top bar ================= -->
+<header class="topbar">
+  <a class="brand" href="#home">
+    <span class="logo" aria-hidden="true"></span>
+    <span><b>DocBridge</b><small data-i18n="brandSub"></small></span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-view="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="tabHome"></span></button>
+    <button class="tab" role="tab" data-view="idea"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span data-i18n="tabIdea"></span></button>
+    <button class="tab" role="tab" data-view="try"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg><span data-i18n="tabTry"></span></button>
+    <button class="tab" role="tab" data-view="exp"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="tabExp"></span></button>
+    <button class="tab" role="tab" data-view="data"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span data-i18n="tabData"></span></button>
+    <button class="tab" role="tab" data-view="code"><svg viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span data-i18n="tabCode"></span></button>
+  </nav>
+  <div class="top-actions">
+    <button class="present-btn" id="presentBtn"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4.5-2.5zM8 21h8M12 17v4"/></svg><span data-i18n="present"></span></button>
+    <button class="lang-btn" id="langBtn"></button>
+  </div>
+</header>
+
+<!-- ================= home ================= -->
+<section class="view" id="view-home">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <span class="eyebrow" data-i18n="homeEyebrow"></span>
+        <h1 data-i18n-html="homeTitle"></h1>
+        <p data-i18n="homeLede"></p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#try"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg><span data-i18n="ctaTry"></span></a>
+          <a class="btn gold" href="#exp"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="ctaExp"></span></a>
+          <a class="btn" href="#idea"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span data-i18n="ctaIdea"></span></a>
+        </div>
+      </div>
+      <div class="hero-visual"><canvas id="heroCanvas" dir="ltr"></canvas><div class="cap" data-i18n="heroCap"></div></div>
+    </div>
+    <div class="tiles" id="homeTiles"></div>
+    <div class="section-title"><h2 data-i18n="howTitle"></h2><span class="muted small" data-i18n="howSub"></span></div>
+    <div class="steps" id="homeSteps"></div>
+    <div class="section-title"><h2 data-i18n="findTitle"></h2></div>
+    <div class="card finding">
+      <div class="icon"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div>
+      <div><p id="homeFinding"></p></div>
+    </div>
+    <div class="section-title"><h2 data-i18n="authorTitle"></h2></div>
+    <div class="card author">
+      <div class="avatar">AH</div>
+      <div><b data-i18n="authorName"></b><p data-i18n="authorRole"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= the idea ================= -->
+<section class="view" id="view-idea"><div class="wrap" id="ideaWrap"></div></section>
+
+<!-- ================= try it ================= -->
+<section class="view" id="view-try">
+  <div class="wrap">
+    <span class="eyebrow" data-i18n="tryEyebrow"></span>
+    <div class="section-title" style="margin-top:6px"><h2 data-i18n="tryTitle"></h2></div>
+    <p class="page-lede" data-i18n="tryLede"></p>
+    <div class="try-layout">
+      <aside class="card">
+        <h3 data-i18n="samplesTitle"></h3>
+        <p class="lede" data-i18n="samplesLede"></p>
+        <ul class="sample-list" id="sampleList"></ul>
+        <button class="btn sm" id="ownBtn" style="margin-top:12px;width:100%;justify-content:center"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span data-i18n="ownText"></span></button>
+      </aside>
+      <div class="grid">
+        <div class="card">
+          <div class="controls"><div class="left"><h3 id="docTitle" style="margin:0"></h3></div><span class="pill" id="docSource"></span></div>
+          <div class="doc-pair">
+            <div id="docImgWrap"><img class="doc-img" id="docImg" alt=""></div>
+            <div>
+              <div class="legend" id="fieldLegend"></div>
+              <div class="doc-text" id="docText" spellcheck="false"></div>
+              <p class="note" id="docNote"></p>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3 data-i18n="fieldsTitle"></h3>
+          <p class="lede" data-i18n="fieldsLede"></p>
+          <table class="field-table" id="fieldTable"></table>
+        </div>
+      </div>
+    </div>
+    <div class="section-title"><h2 data-i18n="appTitle"></h2><span class="muted small" data-i18n="appSub"></span></div>
+    <div class="card shots">
+      <div class="shot-list" id="shotList"></div>
+      <div><img class="shot-img" id="shotImg" alt=""><p class="shot-cap" id="shotCap"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= experiments ================= -->
+<section class="view" id="view-exp">
+  <div class="wrap">
+    <span class="eyebrow" data-i18n="expEyebrow"></span>
+    <div class="section-title" style="margin-top:6px"><h2 data-i18n="expTitle"></h2></div>
+    <p class="page-lede" data-i18n="expLede"></p>
+    <div class="subnav" id="expNav"></div>
+    <div id="expBody"></div>
+  </div>
+</section>
+
+<!-- ================= data ================= -->
+<section class="view" id="view-data">
+  <div class="wrap">
+    <span class="eyebrow" data-i18n="dataEyebrow"></span>
+    <div class="section-title" style="margin-top:6px"><h2 data-i18n="dataTitle"></h2></div>
+    <p class="page-lede" data-i18n="dataLede"></p>
+    <div class="tiles t4" id="dataTiles" style="margin:0 0 22px"></div>
+    <div class="ds-grid" id="dataCards"></div>
+    <div class="section-title"><h2 data-i18n="topicsTitle"></h2><span class="muted small" data-i18n="topicsSub"></span></div>
+    <div class="card"><table class="tbl" id="topicsTable"></table></div>
+  </div>
+</section>
+
+<!-- ================= code ================= -->
+<section class="view" id="view-code">
+  <div class="wrap">
+    <span class="eyebrow" data-i18n="codeEyebrow"></span>
+    <div class="section-title" style="margin-top:6px"><h2 data-i18n="codeTitle"></h2><div id="codeStats" style="display:flex;gap:6px;flex-wrap:wrap"></div></div>
+    <p class="page-lede" data-i18n-html="codeLede"></p>
+    <div class="ide">
+      <aside class="card tree">
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="codeSearch" type="search" data-i18n-ph="codeSearch" autocomplete="off"></label>
+        <div id="codeTree"></div>
+      </aside>
+      <div class="card">
+        <div class="viewer-head">
+          <span class="crumbs" id="codePath"></span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="muted small" id="codeLines"></span>
+            <button class="btn sm" id="copyBtn"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span data-i18n="copy"></span></button>
+          </div>
+        </div>
+        <div class="file-desc" id="codeDesc"></div>
+        <pre class="code" id="codeView"></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- data generated by website/build_site.py, then the app -->
+<script src="assets/data/results.js"></script>
+<script src="assets/data/samples.js"></script>
+<script src="assets/data/source_code.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

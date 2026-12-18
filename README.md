@@ -1,84 +1,155 @@
-# AMNLP — Multilingual Document Intelligence (العربية · Deutsch · English)
+<div align="center">
 
-Course project (NLP, project-based learning). **Purpose:** help people deal with official documents
-across Arabic, German and English — for example an Arabic speaker in Germany who receives a German
-form, or an office that receives Arabic letters. The system **reads** a scanned document (OCR),
-**extracts** its key information (named entities, dates, amounts, IBAN, …) and **answers questions**
-in the user's language about a document written in another language.
+# DocBridge
 
-Every component was chosen by a **comparison of classical methods and deep-learning models on real
-data** (no synthetic data).
+### Cross-lingual Understanding of Official Documents in Arabic, German and English
 
-## System
+**OCR · Named-Entity Recognition · Retrieval · LLM answers**
 
-```
-document image ─► OCR (Tesseract LSTM / EasyOCR CRNN / Qwen2.5-VL)        idp_core/ocr*.py
-               ─► language detection                                       idp_core/ocr.py
-               ─► extraction: XLM-RoBERTa NER + rule-based matchers        idp_core/extraction.py
-               ─► chunking ─► multilingual-e5 embeddings ─► FAISS          idp_core/retrieval.py
-               ─► Qwen2.5-Instruct answers in the question's language       idp_core/generation.py
-Gradio app: Read · Extract · Ask                                           app.py
-```
+NLP course project (project-based learning) · Amer Al-Harahsheh
 
-## Experiments (`experiments/`, one Kaggle notebook each)
+[Website](#-the-website) · [Results](#-results) · [Run it](#-run-it) · [Slides & documentation](#-slides-and-documentation)
 
-| # | Task | Compared | Real data | Metrics |
-|---|---|---|---|---|
-| 1 | OCR | Tesseract (LSTM) ± preprocessing, EasyOCR (CRNN), Qwen2.5-VL-3B | KITAB-Bench (AR), XFUND (DE), SROIE (EN) | CER, WER, s/page |
-| 2 | Named entities (IOB) | CRF (hand-crafted features), BiLSTM-CRF + char-CNN, mBERT, XLM-RoBERTa; zero-shot EN→AR/DE | WikiANN AR/DE/EN | precision, recall, F1 |
-| 3 | Retrieval | TF-IDF, BM25 (± Arabic ISRI stemming, stop words), Word2Vec CBOW / Skip-gram, LaBSE, multilingual-e5, BGE-M3 | MLQA, 9 language pairs | Recall@k, MRR@10 |
-| 4 | Answer generation | Qwen2.5-3B vs 7B × closed-book / RAG / gold context | MLQA, 9 language pairs | Exact Match, F1 |
+<img src="docs/screenshots/website_home.jpg" alt="DocBridge website, home page" width="820">
 
-Course topics covered: tokenization, stop words, stemming (Arabic ISRI), POS-style word features,
-NER with IOB tagging, rule-based matchers, Word2Vec (CBOW, Skip-gram), contextual embeddings,
-text similarity, TF-IDF, supervised learning.
+</div>
 
-**Scope notes.** English OCR uses SROIE receipts (FUNSD forms are not included). The app's Read tab uses
-Tesseract; the RAG condition in experiment 4 uses multilingual-e5-base as retriever. Transformer NER
-scores are computed on sentences truncated to 128 sub-tokens (negligible for WikiANN).
-Qwen2.5-VL runs in fp32 on a T4 (it overflows in fp16), so it is the slowest OCR engine.
+---
 
-## Run on Kaggle
+## 💡 The idea
 
-1. Import a notebook from `notebooks/` (File → Import Notebook).
-2. Settings: **Accelerator: GPU T4 x2**, **Internet: On**. Run All.
-3. Each experiment writes CSV tables and figures to `results/<experiment>/` and a downloadable zip.
+An Arabic speaker in Germany receives a German form. An office receives letters in Arabic.
+**DocBridge** takes the scanned page and does three things:
 
-| Notebook | What it does | Time on T4 |
+| | Step | How |
+|---|---|---|
+| 📖 | **Reads** the document | OpenCV clean-up, then Tesseract (LSTM) in Arabic + German + English |
+| 🏷️ | **Extracts** the key facts | XLM-RoBERTa NER (people, organisations, places) + rules (dates, amounts, IBAN, phone, e-mail) |
+| 💬 | **Answers** questions in the reader's language | multilingual-e5 retrieval → Qwen2.5-7B, with the source passages shown |
+
+Every stage was chosen by an experiment that compares **classical methods** with **deep-learning
+models** on **real, public data** — nothing synthetic.
+
+<p align="center"><img src="docs/figures/architecture.png" alt="DocBridge pipeline" width="760"></p>
+
+## 📊 Results
+
+Four experiments, run on Kaggle (2 × T4 GPU). All numbers come from [`results/`](results).
+
+**1 · NER on WikiANN** (F1, mean of Arabic, German, English)
+
+| CRF | BiLSTM-CRF | mBERT | XLM-RoBERTa |
+|:---:|:---:|:---:|:---:|
+| 0.764 | 0.786 | **0.875** | 0.857 |
+
+Trained on English only and tested zero-shot, Arabic F1 drops to 0.41 (mBERT) and 0.52 (XLM-RoBERTa).
+
+**2 · Retrieval on MLQA** (MRR@10, 9 language pairs, 1,000 questions each)
+
+| Method | same language | across languages |
+|---|:---:|:---:|
+| Word2Vec Skip-gram | 0.053 | 0.004 |
+| TF-IDF | 0.492 | 0.120 |
+| BM25 + Arabic stemming | 0.545 | 0.115 |
+| LaBSE | 0.346 | 0.350 |
+| multilingual-e5 | 0.621 | 0.549 |
+| **BGE-M3** | **0.628** | **0.611** |
+
+Word-matching search collapses when the question and the document are in different languages;
+multilingual transformers barely notice.
+
+**3 · Answers on MLQA** (token F1, 540 questions per model)
+
+| Model | LLM alone | **RAG (ours)** | gold paragraph |
+|---|:---:|:---:|:---:|
+| Qwen2.5-3B | 0.067 | 0.267 | 0.437 |
+| Qwen2.5-7B | 0.099 | **0.372** | 0.585 |
+
+Retrieval makes the 7B model's answers **3.8× better**.
+
+**4 · OCR** on KITAB-Bench (Arabic), XFUND (German) and SROIE (English): see the
+Experiments tab of the [website](website) or [`results/ocr/`](results/ocr). Lowest character error
+rate: EasyOCR on Arabic (0.17), Tesseract on German (0.14). The Qwen2.5-VL run for Arabic and German
+ran out of GPU memory; the fixed version is in `experiments/ocr_bench.py`.
+
+## 🌐 The website
+
+An interactive explainer of the whole project, in English and Arabic:
+
+<p align="center"><img src="docs/screenshots/website_experiments.jpg" alt="Experiments tab" width="760"></p>
+
+- **The idea** — the problem and every method, step by step, with a glossary
+- **Try it** — real sample documents; the field extractor runs live in the browser
+- **Experiments** — interactive charts of all four experiments
+- **Data** and **Code** — the five datasets, and every Python file of the project
+- **Present** — a built-in 10-slide presentation
+
+Run it: double-click `website/start_website.bat` (Windows), or open `website/index.html`.
+Details in [`website/HOW_TO_RUN.txt`](website/HOW_TO_RUN.txt).
+
+## 🖥️ The application
+
+A Gradio app with three tabs: **Read**, **Extract**, **Ask**.
+
+| Read | Extract | Ask (Arabic question, German document) |
+|---|---|---|
+| <img src="docs/screenshots/demo_1_read.png" width="260"> | <img src="docs/screenshots/demo_2_extract.png" width="260"> | <img src="docs/screenshots/demo_3_ask_ar.png" width="260"> |
+
+## 🚀 Run it
+
+**On Kaggle (recommended).** Import a notebook from [`notebooks/`](notebooks), set
+*Accelerator: GPU T4 x2* and *Internet: On*, then *Run All*.
+
+| Notebook | What it does | Time |
 |---|---|---|
 | `exp1_ocr.ipynb` | OCR comparison | ≈ 45 min |
-| `exp2_ner.ipynb` | NER comparison, saves the app's NER model | ≈ 75 min |
+| `exp2_ner.ipynb` | NER comparison; saves the app's NER model | ≈ 75 min |
 | `exp3_retrieval.ipynb` | Retrieval comparison | ≈ 40 min |
 | `exp4_qa.ipynb` | LLM answer comparison | ≈ 60 min |
-| `demo_app.ipynb` | Gradio app with a public link | ≈ 15 min |
+| `demo_app.ipynb` | The Gradio app with a public link | ≈ 15 min |
 
-## Run locally
+**Locally.**
 
 ```bash
-pip install -r requirements.txt     # plus Tesseract with Arabic + German data for OCR
-python -m pytest -q                 # fast tests, no GPU or downloads
-python -m experiments.retrieval --quick
+pip install -r requirements.txt   # plus Tesseract with the Arabic and German language data
+python -m pytest -q               # fast test suite, no GPU or downloads needed
 python app.py
 ```
 
-## Data (all real)
+## 📁 Repository
 
-| Dataset | Use | Reference |
+```
+app.py, main.py      the Gradio app and the command-line entry point
+idp_core/            the pipeline: preprocessing, OCR, extraction, retrieval, generation
+experiments/         data loaders, metrics and the four experiments
+notebooks/           Kaggle notebooks (generated by scripts/build_notebooks.py)
+results/             experiment outputs: CSV tables and figures
+samples/             real sample documents with their ground-truth text
+website/             the explainer website (static, no build step)
+docs/                slides, documentation, figures, screenshots, design notes
+tests/               pytest suite
+```
+
+## 📑 Slides and documentation
+
+- [`docs/DocBridge_Slides.pptx`](docs/DocBridge_Slides.pptx) — 15 slides with speaker notes
+- [`docs/DocBridge_Documentation.docx`](docs/DocBridge_Documentation.docx) — full project report
+
+Both are generated from the result files: `python docs/build_documentation.py`, and
+`python docs/slides_data.py` then `node docs/build_slides.js`.
+The website's data: `python website/build_site.py`.
+
+## 📚 Data
+
+| Dataset | Used for | Reference |
 |---|---|---|
-| KITAB-Bench, reviewed PDF→Markdown subset | Arabic OCR | Heakl et al., 2025 |
-| XFUND (German) | German OCR | Xu et al., ACL Findings 2022 |
+| KITAB-Bench | Arabic OCR | Heakl et al., 2025 |
+| XFUND (German) | German OCR, demo | Xu et al., Findings of ACL 2022 |
 | SROIE | English OCR | Huang et al., ICDAR 2019 |
-| WikiANN | NER in AR/DE/EN | Pan et al., ACL 2017 |
-| MLQA | retrieval + QA across AR/DE/EN | Lewis et al., ACL 2020 |
+| WikiANN | NER in Arabic, German, English | Pan et al., ACL 2017 |
+| MLQA | retrieval and answers across languages | Lewis et al., ACL 2020 |
 
-## Repository layout
-
-| Path | Purpose |
-|---|---|
-| `idp_core/` | Product pipeline: preprocessing, OCR, extraction, retrieval, generation |
-| `experiments/` | Data loaders, metrics, and the four experiments |
-| `notebooks/` | Kaggle notebooks (generated by `scripts/build_notebooks.py`) |
-| `results/` | Experiment outputs (CSV + figures) |
-| `samples/` | Real sample documents with ground truth |
-| `tests/` | `pytest` suite (runs without GPU) |
-| `docs/` | Design, plans, documentation |
+**Course topics covered:** tokenization and Arabic normalization, stop words, stemming (ISRI),
+word features, NER with IOB tags, rule-based matchers, bag of words, TF-IDF, BM25, Word2Vec (CBOW,
+Skip-gram), RNN/LSTM, CRF, transformers and contextual embeddings, text similarity, language models
+and retrieval-augmented generation.

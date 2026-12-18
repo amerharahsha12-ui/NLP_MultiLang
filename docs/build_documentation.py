@@ -1,4 +1,4 @@
-"""Build docs/AMNLP_Documentation.docx from the real experiment results in results/.
+"""Build docs/DocBridge_Documentation.docx from the real experiment results in results/.
 
 Run from the repository root:  python docs/build_documentation.py
 All numbers in the document are read from the CSV files, so re-running after a new
@@ -16,7 +16,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 R = "results"
-OUT = "docs/AMNLP_Documentation.docx"
+OUT = "docs/DocBridge_Documentation.docx"
 NAVY = RGBColor(0x1B, 0x2A, 0x41)
 GREY = RGBColor(0x55, 0x5F, 0x6D)
 REPO = "https://github.com/amerharahsha12-ui/NLP_MultiLang/tree/AMNLP"
@@ -177,9 +177,9 @@ ocr_failed = ocr[ocr.cer >= 0.999]
 for _ in range(5):
     doc.add_paragraph()
 t = doc.add_paragraph(style="Title")
-t.add_run("AMNLP — Multilingual Document Intelligence")
+t.add_run("DocBridge")
 t.alignment = WD_ALIGN_PARAGRAPH.CENTER
-para("Reading, extracting and answering questions about official documents\nin Arabic, German and English",
+para("Cross-lingual Understanding of Official Documents\nin Arabic, German and English — reading, extracting and answering questions",
      size=14, align=WD_ALIGN_PARAGRAPH.CENTER, color=GREY)
 doc.add_paragraph()
 para("Project documentation · Natural Language Processing (project-based learning)",
@@ -198,7 +198,7 @@ doc.add_heading("Abstract", 1)
 para(
     "People and offices increasingly handle official documents written in a language they do not read well — "
     "an Arabic speaker in Germany receiving a German form, or an administration receiving Arabic letters. "
-    "We built AMNLP, a system that reads a scanned document (OCR), extracts its key information (people, "
+    "We built DocBridge, a system that reads a scanned document (OCR), extracts its key information (people, "
     "organisations, places, dates, amounts, IBANs, phone numbers) and answers questions about it in the "
     "user's own language, even when the document is written in another of the three languages. "
     "Every component was selected by a controlled comparison of classical machine-learning methods and "
@@ -270,7 +270,7 @@ table(["Course topic", "Where it is used"], [
     ["Neural networks, RNN / LSTM", "BiLSTM-CRF with character CNN (Exp. 2); LSTM and CRNN OCR (Exp. 1)"],
     ["Transformers, contextual embeddings", "mBERT, XLM-RoBERTa, LaBSE, multilingual-e5, BGE-M3, Qwen2.5"],
     ["Language models, RAG", "Qwen2.5-Instruct with and without retrieved context (Exp. 4, app)"],
-], "Course concepts and where they appear in AMNLP.", widths=[5, 11.4])
+], "Course concepts and where they appear in DocBridge.", widths=[5, 11.4])
 
 # ---------------------------------------------------------------- 3 data
 heading("Data", 1)
@@ -295,7 +295,7 @@ para(f"Sizes. OCR: {ocr_docs.doc.nunique() // 1} pages ({ocr_docs.groupby('lang'
 
 # ---------------------------------------------------------------- 4 architecture
 heading("System architecture", 1)
-figure("docs/figures/architecture.png", "AMNLP pipeline and the Gradio application.", width=16.4)
+figure("docs/figures/architecture.png", "DocBridge pipeline and the Gradio application.", width=16.4)
 bullets([
     ("OCR. ", "Images are converted to grayscale, upscaled 2× when the short side is below 1,500 px, denoised "
               "(non-local means, h = 7) and contrast-enhanced (CLAHE), then read by Tesseract 5 (LSTM) with the "
@@ -539,7 +539,7 @@ bullets([
 
 # ---------------------------------------------------------------- 11 conclusion
 heading("Conclusion and future work", 1)
-para("AMNLP reads, extracts and answers questions about official documents across Arabic, German and English. "
+para("DocBridge reads, extracts and answers questions about official documents across Arabic, German and English. "
      "Four experiments on real data show where deep learning is necessary: cross-lingual retrieval, multilingual "
      "NER and grounded answer generation. The application uses the components these experiments support.")
 para("Next steps:")

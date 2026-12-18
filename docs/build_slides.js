@@ -1,4 +1,4 @@
-// Build docs/AMNLP_Slides.pptx from docs/slides_data.json (real Kaggle results) and the figures in the repo.
+// Build docs/DocBridge_Slides.pptx from docs/slides_data.json (real Kaggle results) and the figures in the repo.
 // Run from the repository root:  python docs/slides_data.py && node docs/build_slides.js
 const pptxgen = require("pptxgenjs");
 const fs = require("fs");
@@ -12,7 +12,7 @@ const f2 = (x) => x.toFixed(2);
 
 const pres = new pptxgen();
 pres.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
-pres.title = "AMNLP — Multilingual Document Intelligence";
+pres.title = "DocBridge — Cross-lingual Understanding of Official Documents";
 pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
 pres.defineSlideMaster({
@@ -26,7 +26,7 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.85, fontFace: HEAD,
       fontSize: 30, bold: true, color: NAVY, valign: "middle", margin: 0 }, text: "" } },
-    { text: { text: "AMNLP · Multilingual Document Intelligence", options: { x: 0.6, y: 7.0, w: 6, h: 0.3,
+    { text: { text: "DocBridge · Cross-lingual Document Understanding", options: { x: 0.6, y: 7.0, w: 6, h: 0.3,
       fontFace: BODY, fontSize: 10, color: MUTED, margin: 0 } } },
   ],
   slideNumber: { x: 12.2, y: 7.0, w: 0.5, h: 0.3, fontFace: BODY, fontSize: 10, color: MUTED, align: "right" },
@@ -72,9 +72,9 @@ function textBox(slide, text, opts) {
 // ------------------------------------------------------------------ 1 title
 {
   const s = pres.addSlide({ masterName: "DARK" });
-  s.addText("AMNLP", { x: 0.8, y: 1.5, w: 11.5, h: 1.2, fontFace: HEAD, fontSize: 66, bold: true, color: WHITE,
+  s.addText("DocBridge", { x: 0.8, y: 1.5, w: 11.5, h: 1.2, fontFace: HEAD, fontSize: 66, bold: true, color: WHITE,
     margin: 0, isTextBox: true });
-  s.addText("Multilingual Document Intelligence", { x: 0.8, y: 2.7, w: 11.5, h: 0.8, fontFace: HEAD,
+  s.addText("Cross-lingual Understanding of Official Documents", { x: 0.8, y: 2.7, w: 11.5, h: 0.8, fontFace: HEAD,
     fontSize: 32, color: "CFD8E3", margin: 0, isTextBox: true });
   s.addText([
     { text: "Read · Extract · Ask", options: { color: ORANGE, bold: true } },
@@ -85,7 +85,7 @@ function textBox(slide, text, opts) {
     { x: 0.8, y: 5.4, w: 11.5, h: 0.8, fontFace: BODY, fontSize: 15, color: "AEB9C7", margin: 0, isTextBox: true });
   s.addText(REPO, { x: 0.8, y: 6.4, w: 11.5, h: 0.4, fontFace: BODY, fontSize: 13, color: "AEB9C7", margin: 0,
     isTextBox: true });
-  s.addNotes("AMNLP reads official documents in Arabic, German and English, extracts their key information and " +
+  s.addNotes("DocBridge reads official documents in Arabic, German and English, extracts their key information and " +
     "answers questions about them in the user's language. Everything shown was run on real public data on Kaggle.");
 }
 
@@ -111,7 +111,7 @@ function textBox(slide, text, opts) {
 
 // ------------------------------------------------------------------ 3 system
 {
-  const s = content("AMNLP: one pipeline, three tabs",
+  const s = content("DocBridge: one pipeline, three tabs",
     "Tesseract reads the page, the language is detected, XLM-RoBERTa and regex rules extract the fields, " +
     "e5 embeddings + FAISS retrieve the relevant chunks, and Qwen2.5-7B answers in the question's language.");
   s.addImage({ path: "docs/figures/architecture.png", x: 0.6, y: 1.5, w: 12.1, h: 2.42 });
@@ -365,4 +365,4 @@ function textBox(slide, text, opts) {
     isTextBox: true });
 }
 
-pres.writeFile({ fileName: "docs/AMNLP_Slides.pptx" }).then((f) => console.log("wrote", f));
+pres.writeFile({ fileName: "docs/DocBridge_Slides.pptx" }).then((f) => console.log("wrote", f));

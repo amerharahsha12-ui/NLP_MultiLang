@@ -1,0 +1,13 @@
+engine,lang,cer,wer,seconds
+EasyOCR (CRNN),ar,0.1657,0.3937,6.656
+EasyOCR (CRNN),de,0.1737,0.2952,3.744
+EasyOCR (CRNN),en,0.4946,0.7818,1.3407
+Qwen2.5-VL-3B-Instruct (VLM),ar,1.0,1.0,1.6507
+Qwen2.5-VL-3B-Instruct (VLM),de,1.0,1.0,1.3573
+Qwen2.5-VL-3B-Instruct (VLM),en,0.4374,0.5694,26.1487
+Tesseract (LSTM),ar,0.2678,0.4266,1.8933
+Tesseract (LSTM),de,0.1439,0.235,2.694
+Tesseract (LSTM),en,0.4839,0.7162,0.9487
+Tesseract (LSTM) + preprocessing,ar,0.265,0.4307,3.484
+Tesseract (LSTM) + preprocessing,de,0.1838,0.2814,6.3187
+Tesseract (LSTM) + preprocessing,en,0.4752,0.7365,3.1867

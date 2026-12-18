@@ -1,0 +1,36 @@
+DOCBRIDGE - HOW TO RUN THE WEBSITE
+
+EASIEST (Windows): double-click start_website.bat
+  The browser opens at http://localhost:8000
+  Keep the black window open. Close it to stop the website.
+
+WITH COMMANDS (Windows PowerShell):
+  cd "path\to\website"
+  python -m http.server 8000
+  Then open http://localhost:8000 in the browser.
+  Press Ctrl+C to stop.
+
+Mac / Linux:
+  cd path/to/website
+  python3 -m http.server 8000
+
+NO PYTHON? Double-click index.html. It also works opened as a file.
+
+Tabs:
+  Home         the project in one screen and the main finding
+  The idea     the problem and the methods, step by step, with a glossary
+  Try it       real sample documents; the field extractor runs live in the browser
+  Experiments  interactive charts of all four experiments (real results)
+  Data         the five public datasets and the course topics used
+  Code         every Python file of the project, searchable
+  Present      button at the top right: a 10-slide presentation (arrow keys, F, Esc)
+  العربية      switches the whole site to Arabic
+
+Updating the numbers after new results (from the repository root):
+  python website/build_site.py
+
+Notes:
+- Python 3 is needed for the server (python.org). Nothing else to install.
+- If port 8000 is busy, use another number, e.g. python -m http.server 8080,
+  and open http://localhost:8080
+- Fonts load from the internet. Without internet the site still works with normal fonts.

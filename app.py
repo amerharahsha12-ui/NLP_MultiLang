@@ -50,9 +50,9 @@ def answer_question(qa, question):
 
 
 def build_demo(qa) -> gr.Blocks:
-    with gr.Blocks(title="AMNLP — Multilingual Document Intelligence") as demo:
+    with gr.Blocks(title="DocBridge — Cross-lingual Understanding of Official Documents") as demo:
         gr.Markdown(
-            "# AMNLP — Multilingual Document Intelligence · العربية · Deutsch · English\n"
+            "# DocBridge — Cross-lingual Understanding of Official Documents · العربية · Deutsch · English\n"
             "Read an official document, extract its key information, and ask about it in any of the three "
             "languages — even when the document is in another one."
         )
