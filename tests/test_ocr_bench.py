@@ -1,0 +1,54 @@
+import pandas as pd
+from PIL import Image
+
+from experiments.ocr_bench import benchmark, summarize
+
+IMG = Image.new("RGB", (20, 20), "white")
+SAMPLES = [{"id": "de_001", "image": IMG, "reference": "Rechnung Nummer 42", "lang": "de", "source": "x"},
+           {"id": "ar_001", "image": IMG, "reference": "فاتورة رقم 42", "lang": "ar", "source": "y"}]
+
+
+class Perfect:
+    name = "perfect"
+
+    def read(self, image, lang):
+        return {s["lang"]: s["reference"] for s in SAMPLES}[lang]
+
+
+class Broken:
+    name = "broken"
+
+    def read(self, image, lang):
+        if lang == "ar":
+            raise RuntimeError("model crashed")
+        return "Rechnung Numer 42"
+
+
+def test_benchmark_rows_and_scores():
+    df = benchmark([Perfect()], SAMPLES)
+    assert len(df) == 2 and (df["cer"] == 0).all() and (df["wer"] == 0).all()
+    assert {"engine", "lang", "doc", "cer", "wer", "seconds", "error", "text"} <= set(df.columns)
+
+
+def test_engine_error_is_recorded_and_run_continues():
+    df = benchmark([Broken(), Perfect()], SAMPLES)
+    bad = df[(df.engine == "broken") & (df.lang == "ar")].iloc[0]
+    assert "model crashed" in bad["error"] and bad["cer"] == 1.0
+    ok = df[(df.engine == "broken") & (df.lang == "de")].iloc[0]
+    assert 0 < ok["cer"] < 0.1 and ok["error"] == ""
+    assert len(df) == 4
+
+
+def test_summarize_means_per_engine_and_language():
+    s = summarize(benchmark([Perfect(), Broken()], SAMPLES))
+    assert isinstance(s, pd.DataFrame)
+    assert s.loc[("broken", "ar"), "cer"] == 1.0 and s.loc[("perfect", "de"), "cer"] == 0.0
+
+
+def test_run_writes_outputs(tmp_path):
+    from experiments.ocr_bench import run
+
+    loader = lambda lang, limit: [s for s in SAMPLES if s["lang"] == lang]
+    run(str(tmp_path), engines=[Perfect(), Broken()], loader=loader)
+    for f in ("ocr_per_document.csv", "ocr_summary.csv", "ocr_outputs.jsonl", "ocr_cer.png"):
+        assert (tmp_path / f).exists()
