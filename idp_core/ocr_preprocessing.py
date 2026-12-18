@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+MIN_SHORT_SIDE = 1500  # pixels; smaller images are upscaled 2x before OCR
+
 
 def _to_gray(image_path_or_obj):
     """Load a path, PIL image or numpy array and return a 2-D uint8 grayscale array."""
@@ -31,11 +33,15 @@ def _to_gray(image_path_or_obj):
 def preprocess_ocr_image(image_path_or_obj):
     """
     Image preprocessing pipeline to improve OCR accuracy:
-    1. Convert image to grayscale (accepts a file path, PIL image, RGB/RGBA or grayscale array).
+    1. Convert image to grayscale (accepts a file path, PIL image, RGB/RGBA or grayscale array)
+       and upscale small images 2x.
     2. Remove noise and artifacts (Denoising).
     3. Enhance contrast (CLAHE) to highlight overlapping characters.
     """
     gray = _to_gray(image_path_or_obj)
-    denoised = cv2.fastNlMeansDenoising(gray, h=30)
+    if min(gray.shape) < MIN_SHORT_SIDE:
+        # Tesseract reads small glyphs (e.g. Arabic letter dots) much better at higher resolution.
+        gray = cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    denoised = cv2.fastNlMeansDenoising(gray, h=7)  # mild: strong denoising erases small strokes
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
     return clahe.apply(denoised)

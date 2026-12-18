@@ -41,3 +41,11 @@ def test_e5_cross_lingual():
     r.add_document("a", "Gesamtbetrag: 500 EUR")
     r.add_document("b", "Lieferadresse: Berlin, Hauptstrasse 5")
     assert r.search("ما هو المبلغ الإجمالي؟", k=1)[0]["doc_id"] == "a"
+
+
+def test_chunks_keep_exact_values():
+    r = Retriever(FakeEmbedder())
+    r.add_document("d", "Date 15/01/2019 Invoice INV-123 VAT 9% email a@b.de")
+    text = r.search("date", k=1)[0]["text"]
+    for value in ("15/01/2019", "INV-123", "9%", "a@b.de"):
+        assert value in text

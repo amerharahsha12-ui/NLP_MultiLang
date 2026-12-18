@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pytest
 from PIL import Image
@@ -8,7 +10,7 @@ from idp_core.text_preprocessing import clean_text, chunk_text
 
 def test_preprocess_accepts_rgb_array():
     out = preprocess_ocr_image(np.full((50, 80, 3), 255, np.uint8))
-    assert out.ndim == 2 and out.shape == (50, 80)
+    assert out.ndim == 2 and out.shape == (100, 160)  # small images are upscaled 2x
 
 
 def test_preprocess_accepts_grayscale_array():
@@ -40,3 +42,18 @@ def test_chunk_text_rejects_bad_overlap():
 
 def test_chunk_text_empty():
     assert chunk_text("") == []
+
+
+def test_small_image_is_upscaled():
+    out = preprocess_ocr_image(np.full((400, 600, 3), 255, np.uint8))
+    assert out.shape == (800, 1200)
+
+
+def test_arabic_sample_ink_survives_preprocessing():
+    import cv2
+    path = os.path.join(os.path.dirname(__file__), "..", "samples", "ar", "ar_01.jpg")
+    gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+    out = preprocess_ocr_image(path)
+    out = cv2.resize(out, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_AREA)
+    ink = gray < 128
+    assert ((out < 128) & ink).sum() / ink.sum() >= 0.995

@@ -39,4 +39,5 @@ class FakeGenerator:
 
     def generate(self, messages, max_new_tokens=256):
         self.calls += 1
+        self.last_messages = messages
         return f"answer from {messages[-1]['content'].count('[')} chunks"

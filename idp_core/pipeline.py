@@ -3,6 +3,12 @@ from idp_core.generation import build_messages
 from idp_core.ocr import detect_language
 
 LANGUAGE_NAMES = {"ar": "Arabic", "en": "English", "de": "German", "unknown": "Unknown"}
+ANSWER_LANGUAGE = {k: v for k, v in LANGUAGE_NAMES.items() if k != "unknown"}
+
+
+def _has_words(text: str) -> bool:
+    """True if the OCR output contains at least one letter or digit (not just stray symbols)."""
+    return any(ch.isalnum() for ch in text)
 
 
 class DocumentQA:
@@ -15,10 +21,11 @@ class DocumentQA:
         """OCR an image, detect its language and add its text to the search index."""
         text = self.ocr.extract_text(image)
         language = detect_language(text)
-        if not text.strip():
-            return {"text": "", "language": language, "n_chunks": 0,
+        self.retriever.clear()  # questions are about the most recently uploaded document
+        n_chunks = self.retriever.add_document(doc_id, text) if _has_words(text) else 0
+        if n_chunks == 0:
+            return {"text": text, "language": language, "n_chunks": 0,
                     "message": "No text found in this image. Try a clearer or larger scan."}
-        n_chunks = self.retriever.add_document(doc_id, text)
         return {"text": text, "language": language, "n_chunks": n_chunks,
                 "message": f"Indexed '{doc_id}' ({LANGUAGE_NAMES[language]}, {n_chunks} chunks)."}
 
@@ -29,5 +36,9 @@ class DocumentQA:
         if not question.strip():
             return {"answer": "Please type a question.", "sources": []}
         sources = self.retriever.search(question, k=k)
-        answer = self.generator.generate(build_messages(question, sources))
+        messages = build_messages(question, sources)
+        question_language = detect_language(question)
+        if question_language in ANSWER_LANGUAGE:
+            messages[-1]["content"] += f"\n\nAnswer in {ANSWER_LANGUAGE[question_language]}."
+        answer = self.generator.generate(messages)
         return {"answer": answer, "sources": sources}

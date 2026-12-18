@@ -39,3 +39,25 @@ def test_empty_question():
     qa.ingest(IMG, "d")
     res = qa.ask("   ")
     assert res["sources"] == [] and qa.generator.calls == 0
+
+
+def test_new_document_replaces_previous_one():
+    qa = DocumentQA(FakeOCR("invoice total 120 dollars"), Retriever(FakeEmbedder()), FakeGenerator())
+    qa.ingest(IMG, "first")
+    qa.ocr = FakeOCR("Rechnung Gesamtbetrag 500 EUR")
+    qa.ingest(IMG, "second")
+    res = qa.ask("invoice total dollars")
+    assert {s["doc_id"] for s in res["sources"]} == {"second"}
+
+
+def test_symbols_only_counts_as_no_text():
+    qa = make_qa("| ~ — . *")
+    info = qa.ingest(IMG, "noise")
+    assert info["n_chunks"] == 0 and "no text" in info["message"].lower()
+
+
+def test_answer_language_instruction_follows_question():
+    qa = make_qa("Gesamtbetrag 500 EUR Lieferadresse Berlin")
+    qa.ingest(IMG, "d")
+    qa.ask("ما هو المبلغ الإجمالي؟")
+    assert "Answer in Arabic" in qa.generator.last_messages[-1]["content"]

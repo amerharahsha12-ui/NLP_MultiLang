@@ -1,7 +1,7 @@
 """Multilingual dense retrieval: e5 embeddings + FAISS inner-product index."""
 import numpy as np
 
-from idp_core.text_preprocessing import chunk_text, clean_text
+from idp_core.text_preprocessing import chunk_text
 
 CHUNK_SIZE = 120  # words
 CHUNK_OVERLAP = 20
@@ -36,8 +36,14 @@ class Retriever:
     def is_empty(self) -> bool:
         return not self.chunks
 
+    def clear(self) -> None:
+        """Forget all indexed documents."""
+        self.index = None
+        self.chunks = []
+
     def add_document(self, doc_id: str, text: str) -> int:
-        pieces = chunk_text(clean_text(text), CHUNK_SIZE, CHUNK_OVERLAP)
+        # Only whitespace is normalised: dates, codes, %, @ and currency signs must reach the LLM intact.
+        pieces = chunk_text(" ".join(text.split()), CHUNK_SIZE, CHUNK_OVERLAP)
         if not pieces:
             return 0
         import faiss
