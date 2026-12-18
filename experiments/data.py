@@ -78,8 +78,8 @@ def _strip_markdown(md: str) -> str:
     md = re.sub(r"\bimage here\b", " ", md, flags=re.I)  # KITAB placeholder for figures
     md = re.sub(r"!\[[^\]]*\]\([^)]*\)", " ", md)        # images
     md = re.sub(r"^\s{0,3}#{1,6}\s*", "", md, flags=re.M)  # headings
+    md = re.sub(r"^[\s|:\-]*-{3,}[\s|:\-]*$", " ", md, flags=re.M)  # table separator rows
     md = re.sub(r"[*_`>|]+", " ", md)                   # emphasis, code, quotes, table pipes
-    md = re.sub(r"^\s*[-:]{3,}\s*$", " ", md, flags=re.M)
     return " ".join(md.split())
 
 
