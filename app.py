@@ -1,7 +1,9 @@
-"""Gradio demo: upload an Arabic / English / German document and ask questions about it.
+"""Gradio demo: read, extract from and ask about Arabic / German / English documents.
 
 Run:  python app.py            (real models; on Kaggle use a GPU session)
-      IDP_LLM=Qwen/Qwen2.5-3B-Instruct python app.py   (smaller LLM)
+Environment variables:
+  IDP_LLM          LLM for answers (default Qwen/Qwen2.5-7B-Instruct; Qwen/Qwen2.5-3B-Instruct is lighter)
+  AMNLP_NER_MODEL  fine-tuned NER model directory from experiment 2 (default results/ner/ner_model)
 """
 import itertools
 import os
@@ -16,7 +18,10 @@ EXAMPLE_QUESTIONS = [
     "ما هو المبلغ الإجمالي في الفاتورة؟",
     "What is the invoice date?",
     "Wer ist der Absender des Dokuments?",
+    "ما اسم مقدم الطلب وما عنوانه؟",
 ]
+FIELD_NAMES = {"PER": "Person", "ORG": "Organisation", "LOC": "Location", "DATE": "Date", "AMOUNT": "Amount",
+               "IBAN": "IBAN", "EMAIL": "E-mail", "PHONE": "Phone", "DOC_NUMBER": "Document number"}
 
 
 def process_document(qa, image):
@@ -25,6 +30,13 @@ def process_document(qa, image):
         return "Please upload a document image first.", "", ""
     info = qa.ingest(image, f"document-{next(_doc_counter)}")
     return info["message"], info["text"], LANGUAGE_NAMES[info["language"]]
+
+
+def extract_info(qa):
+    """Returns (entity rows, field rows), each row [type, value]."""
+    out = qa.extract()
+    return ([[e["type"], e["value"]] for e in out["entities"]],
+            [[f["type"], f["value"]] for f in out["fields"]])
 
 
 def answer_question(qa, question):
@@ -38,32 +50,44 @@ def answer_question(qa, question):
 
 
 def build_demo(qa) -> gr.Blocks:
-    with gr.Blocks(title="Multilingual Document QA") as demo:
+    with gr.Blocks(title="AMNLP — Multilingual Document Intelligence") as demo:
         gr.Markdown(
-            "# Multilingual Document QA — العربية · English · Deutsch\n"
-            "Upload a scanned document (invoice, form, letter), then ask about it in any of the three languages."
+            "# AMNLP — Multilingual Document Intelligence · العربية · Deutsch · English\n"
+            "Read an official document, extract its key information, and ask about it in any of the three "
+            "languages — even when the document is in another one."
         )
-        with gr.Row():
-            with gr.Column():
-                image = gr.Image(type="numpy", label="Document image")
-                process_btn = gr.Button("1. Read document (OCR + index)", variant="primary")
-                status = gr.Markdown()
-                language = gr.Textbox(label="Detected language", interactive=False)
-                text = gr.Textbox(label="Extracted text", lines=12, interactive=False, rtl=False)
-            with gr.Column():
-                question = gr.Textbox(label="Question (AR / EN / DE)", lines=2)
-                gr.Examples(EXAMPLE_QUESTIONS, inputs=question)
-                ask_btn = gr.Button("2. Ask", variant="primary")
-                answer = gr.Textbox(label="Answer", lines=5, interactive=False)
-                sources = gr.Markdown(label="Sources")
+        with gr.Tab("1 · Read (OCR)"):
+            with gr.Row():
+                with gr.Column():
+                    image = gr.Image(type="numpy", label="Document image")
+                    process_btn = gr.Button("Read document", variant="primary")
+                    status = gr.Markdown()
+                    language = gr.Textbox(label="Detected language", interactive=False)
+                with gr.Column():
+                    text = gr.Textbox(label="Extracted text", lines=22, interactive=False)
+        with gr.Tab("2 · Extract"):
+            extract_btn = gr.Button("Extract key information", variant="primary")
+            with gr.Row():
+                entities = gr.Dataframe(headers=["type", "value"], label="Named entities (XLM-RoBERTa NER)",
+                                        interactive=False)
+                fields = gr.Dataframe(headers=["type", "value"],
+                                      label="Fields (rule-based matchers: dates, amounts, IBAN, ...)",
+                                      interactive=False)
+        with gr.Tab("3 · Ask"):
+            question = gr.Textbox(label="Question (العربية / Deutsch / English)", lines=2)
+            gr.Examples(EXAMPLE_QUESTIONS, inputs=question)
+            ask_btn = gr.Button("Ask", variant="primary")
+            answer = gr.Textbox(label="Answer", lines=5, interactive=False)
+            sources = gr.Markdown(label="Sources")
 
         def _process(img):
             msg, txt, lang = process_document(qa, img)
             return msg, lang, gr.update(value=txt, rtl=(lang == "Arabic"))
 
         process_btn.click(_process, inputs=image, outputs=[status, language, text])
-        ask_btn.click(lambda q: answer_question(qa, q), inputs=question, outputs=[answer, sources])
-        question.submit(lambda q: answer_question(qa, q), inputs=question, outputs=[answer, sources])
+        extract_btn.click(lambda: extract_info(qa), outputs=[entities, fields])
+        ask_btn.click(lambda q: answer_question(qa, q), inputs=question, outputs=[answer, sources],
+                      concurrency_limit=1)
     return demo
 
 

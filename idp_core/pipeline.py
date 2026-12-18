@@ -1,4 +1,5 @@
 """End-to-end pipeline: document image -> OCR -> index -> question answering."""
+from idp_core.extraction import extract_fields
 from idp_core.generation import build_messages
 from idp_core.ocr import detect_language
 
@@ -12,14 +13,17 @@ def _has_words(text: str) -> bool:
 
 
 class DocumentQA:
-    def __init__(self, ocr, retriever, generator):
+    def __init__(self, ocr, retriever, generator, ner=None):
         self.ocr = ocr
         self.retriever = retriever
         self.generator = generator
+        self.ner = ner
+        self.last_text = ""
 
     def ingest(self, image, doc_id: str) -> dict:
         """OCR an image, detect its language and add its text to the search index."""
         text = self.ocr.extract_text(image)
+        self.last_text = text
         language = detect_language(text)
         self.retriever.clear()  # questions are about the most recently uploaded document
         n_chunks = self.retriever.add_document(doc_id, text) if _has_words(text) else 0
@@ -42,3 +46,11 @@ class DocumentQA:
             messages[-1]["content"] += f"\n\nAnswer in {ANSWER_LANGUAGE[question_language]}."
         answer = self.generator.generate(messages)
         return {"answer": answer, "sources": sources}
+
+    def extract(self, text: str | None = None) -> dict:
+        """Named entities (NER model, if loaded) and rule-based fields of the current document."""
+        text = self.last_text if text is None else text
+        if not text.strip():
+            return {"entities": [], "fields": []}
+        entities = self.ner.extract(text) if self.ner else []
+        return {"entities": entities, "fields": extract_fields(text)}

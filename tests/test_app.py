@@ -32,3 +32,18 @@ def test_answer_lists_sources():
     process_document(qa, IMG)
     answer, sources = answer_question(qa, "invoice total?")
     assert answer and "invoice total" in sources
+
+
+def test_extract_info_tables():
+    from app import extract_info
+
+    qa = make_qa("Rechnung vom 15.01.2024, IBAN DE89 3704 0044 0532 0130 00")
+    process_document(qa, IMG)
+    entities, fields = extract_info(qa)
+    assert entities == [] and ["DATE", "15.01.2024"] in fields and ["IBAN", "DE89 3704 0044 0532 0130 00"] in fields
+
+
+def test_extract_info_before_upload():
+    from app import extract_info
+
+    assert extract_info(make_qa("x")) == ([], [])

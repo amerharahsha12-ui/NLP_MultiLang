@@ -12,7 +12,15 @@ def build_pipeline(llm_name: str = "Qwen/Qwen2.5-7B-Instruct"):
     from idp_core.pipeline import DocumentQA
     from idp_core.retrieval import E5Embedder, Retriever
 
-    return DocumentQA(TesseractOCR(), Retriever(E5Embedder()), QwenGenerator(llm_name))
+    ner = None
+    ner_dir = os.environ.get("AMNLP_NER_MODEL", os.path.join("results", "ner", "ner_model"))
+    if os.path.isdir(ner_dir):
+        from idp_core.extraction import NERExtractor
+
+        ner = NERExtractor(ner_dir)
+    else:
+        print(f"No NER model at {ner_dir} (run experiment 2); extraction uses rule-based fields only.")
+    return DocumentQA(TesseractOCR(), Retriever(E5Embedder()), QwenGenerator(llm_name), ner=ner)
 
 
 def main(argv):
