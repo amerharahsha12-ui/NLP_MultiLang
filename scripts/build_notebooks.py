@@ -71,9 +71,9 @@ NOTEBOOKS = {
     ],
     "exp4_qa.ipynb": [
         md("# Experiment 4 — Answer generation: Qwen2.5-3B vs 7B, closed-book vs RAG vs gold context\n\n"
-           "MLQA questions over 9 language pairs; metrics Exact Match and token F1. ≈ 2 h on a T4.\n\n" + HEADER),
+           "MLQA questions over 9 language pairs; metrics Exact Match and token F1. ≈ 60 min on a T4.\n\n" + HEADER),
         *setup(),
-        code("QUICK = False\nfrom experiments import qa\ndf = qa.run('results/qa', quick=QUICK, n_per_pair=120)"),
+        code("QUICK = False\nfrom experiments import qa\ndf = qa.run('results/qa', quick=QUICK, n_per_pair=60)"),
         *show("results/qa", ["qa_f1.png"],
               "df.pivot_table(index=['model', 'mode'], columns='cross_lingual', values=['em', 'f1']).round(3)"),
     ],

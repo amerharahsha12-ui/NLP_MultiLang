@@ -108,7 +108,7 @@ A Gradio app with three tabs: **Read**, **Extract**, **Ask**.
 | `exp1_ocr.ipynb` | OCR comparison | ≈ 45 min |
 | `exp2_ner.ipynb` | NER comparison; saves the app's NER model | ≈ 75 min |
 | `exp3_retrieval.ipynb` | Retrieval comparison | ≈ 40 min |
-| `exp4_qa.ipynb` | LLM answer comparison | ≈ 2 h |
+| `exp4_qa.ipynb` | LLM answer comparison | ≈ 60 min |
 | `demo_app.ipynb` | The Gradio app with a public link | ≈ 15 min |
 
 **Locally.**
