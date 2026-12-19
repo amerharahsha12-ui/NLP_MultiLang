@@ -1,6 +1,7 @@
 import pandas as pd
 from PIL import Image
 
+from experiments import ocr_bench
 from experiments.ocr_bench import benchmark, summarize
 
 IMG = Image.new("RGB", (20, 20), "white")
@@ -106,3 +107,18 @@ def test_vlm_keeps_activations_off_the_first_gpu_when_there_are_two():
 
     assert vlm_device_map(2) == "balanced_low_0"
     assert vlm_device_map(1) == "auto"
+
+
+def test_failed_engine_language_cells_are_left_out_of_the_plots():
+    import pandas as pd
+
+    per_doc = pd.DataFrame([
+        {"engine": "VLM", "lang": "ar", "cer": 1.0, "wer": 1.0, "seconds": 1.5, "error": "OutOfMemoryError"},
+        {"engine": "VLM", "lang": "en", "cer": 0.4, "wer": 0.6, "seconds": 26.0, "error": ""},
+        {"engine": "Tess", "lang": "ar", "cer": 0.3, "wer": 0.4, "seconds": 2.0, "error": ""},
+        {"engine": "Tess", "lang": "en", "cer": 0.5, "wer": 0.7, "seconds": 1.0, "error": ""},
+    ])
+    failed = ocr_bench.failed_cells(per_doc)
+    assert failed == {("VLM", "ar")}
+    grid = ocr_bench.plot_grid(ocr_bench.summarize(per_doc).reset_index(), "seconds", failed)
+    assert pd.isna(grid.loc["VLM", "ar"]) and grid.loc["VLM", "en"] == 26.0

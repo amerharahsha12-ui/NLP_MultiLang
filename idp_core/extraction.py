@@ -19,7 +19,7 @@ PATTERNS = [
     ("AMOUNT", rf"(?<![A-Za-z])(?:{CURRENCY})(?![A-Za-z])\s?(?:{NUMBER})"),
     ("AMOUNT", rf"(?:{NUMBER})\s?(?<![A-Za-z])(?:{CURRENCY})(?![A-Za-z])"),
     ("PHONE", r"(?<![\w])(?i:Tel|Telefon|Phone|Fax|Mobil|Handy|Mobile|هاتف|جوال|فاكس|تلفون|موبايل)(?![\w])\.?\s*:?\s*"
-              r"(?P<v>\+?[0-9٠-٩][0-9٠-٩\s\-/()]{6,18}[0-9٠-٩])"),
+              r"(?P<v>\+?[0-9٠-٩][0-9٠-٩\s\-/()]{6,30}[0-9٠-٩])"),
     ("PHONE", r"(?<![\w+])(?P<v>\+\d{1,3}[\s\-]?\(?\d{1,4}\)?(?:[\s\-]?\d{2,5}){1,4})(?!\w)"),
     ("DOC_NUMBER", r"\b[A-Z]{2,}[-/]?\d{3,}[A-Z0-9-]*\b"),
 ]
@@ -51,9 +51,19 @@ def extract_fields(text: str) -> list[dict]:
 
 
 def _split_phones(value: str) -> list[str]:
-    parts = [p for p in re.split(r"\s*/\s*|\s+", value) if p]
-    long = [p for p in parts if sum(c.isdigit() for c in p) >= 7]
-    return long if len(long) >= 2 else [value]
+    groups, current = [], []
+    for token in re.split(r"\s*/\s*|\s+", value):
+        if not token:
+            continue
+        current.append(token)
+        if sum(c.isdigit() for c in token) >= 7:
+            groups.append(" ".join(current))
+            current = []
+    if current and groups:
+        groups[-1] += " " + " ".join(current)
+    if len(groups) < 2:
+        return [value]
+    return list(dict.fromkeys(groups))
 
 
 def whole_word(text: str, start: int, end: int) -> str:

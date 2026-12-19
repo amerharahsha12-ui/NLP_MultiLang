@@ -159,6 +159,20 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
     return df.groupby(["engine", "lang"])[["cer", "wer", "seconds"]].mean().round(4)
 
 
+def failed_cells(per_doc: pd.DataFrame) -> set:
+    errors = per_doc.assign(failed=per_doc["error"].fillna("").astype(str) != "")
+    every = errors.groupby(["engine", "lang"])["failed"].all()
+    return set(every[every].index)
+
+
+def plot_grid(summary: pd.DataFrame, metric: str, failed: set) -> pd.DataFrame:
+    grid = summary.pivot(index="engine", columns="lang", values=metric)
+    for engine, lang in failed:
+        if engine in grid.index and lang in grid.columns:
+            grid.loc[engine, lang] = float("nan")
+    return grid
+
+
 def default_engines():
     return [TesseractEngine(False), TesseractEngine(True), EasyOCREngine(), QwenVLEngine()]
 
@@ -174,23 +188,29 @@ def run(out_dir: str, quick: bool = False, per_lang: int = 15, engines=None, loa
     df.to_json(os.path.join(out_dir, "ocr_outputs.jsonl"), orient="records", lines=True, force_ascii=False)
     summary = summarize(df)
     summary.to_csv(os.path.join(out_dir, "ocr_summary.csv"))
-    plot(summary.reset_index(), out_dir)
+    plot(summary.reset_index(), out_dir, failed_cells(df))
     return summary
 
 
-def plot(summary: pd.DataFrame, out_dir: str) -> None:
+def plot(summary: pd.DataFrame, out_dir: str, failed: set = frozenset()) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     for metric, label in [("cer", "Character error rate (lower is better)"), ("seconds", "Seconds per page")]:
-        grid = summary.pivot(index="engine", columns="lang", values=metric)
+        grid = plot_grid(summary, metric, failed)
         ax = grid.plot.bar(figsize=(9, 4.5), rot=10)
         ax.set_ylabel(label)
         ax.set_title(f"OCR on real documents — {metric.upper()}")
-        for c in ax.containers:
-            ax.bar_label(c, fmt="%.2f", fontsize=7)
+        for c, lang in zip(ax.containers, grid.columns):
+            ax.bar_label(c, labels=["" if pd.isna(v) else f"{v:.2f}" for v in grid[lang]], fontsize=7)
+        langs = list(grid.columns)
+        for engine, lang in failed:
+            if engine in grid.index and lang in langs:
+                x = list(grid.index).index(engine) + (langs.index(lang) - (len(langs) - 1) / 2) * 0.5 / len(langs)
+                ax.text(x, ax.get_ylim()[1] * 0.02, "failed (out of memory)", rotation=90, ha="center",
+                        va="bottom", fontsize=8, color="#555555")
         plt.tight_layout()
         plt.savefig(os.path.join(out_dir, f"ocr_{metric}.png"), dpi=150)
         plt.close()

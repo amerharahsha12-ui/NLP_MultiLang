@@ -9,7 +9,7 @@ qa = pd.read_csv("results/qa/qa_results.csv")
 L = ["ar", "de", "en"]
 
 d = {"ocr": {e: {**{l: round(float(g[g.lang == l].cer.iloc[0]), 3) for l in L},
-                 "sec": round(float(g.seconds.mean()), 1)} for e, g in ocr.groupby("engine")}}
+                 "sec_en": round(float(g[g.lang == "en"].seconds.iloc[0]), 2)} for e, g in ocr.groupby("engine")}}
 m = ner[ner.train_lang == "ar+de+en"]
 d["ner"] = {k: {l: round(float(g[g.test_lang == l].f1.iloc[0]), 3) for l in L} for k, g in m.groupby("model")}
 z = ner[ner.train_lang.str.contains("zero")]
@@ -29,4 +29,33 @@ d["qa_answers"] = int(qa.n.sum())
 d["ocr_pages"] = int(pd.read_csv("results/ocr/ocr_per_document.csv").doc.nunique())
 d["ocr_per_lang"] = int(pd.read_csv("results/ocr/ocr_per_document.csv").groupby("lang").doc.nunique().max())
 json.dump(d, open("docs/slides_data.json", "w"), indent=1)
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.colors import LinearSegmentedColormap
+
+grid = ret[ret.retriever == "BGE-M3"].pivot(index="q_lang", columns="c_lang", values="recall@1").loc[L, L]
+fig, ax = plt.subplots(figsize=(6.4, 5.3), facecolor="#141416")
+ax.set_facecolor("#141416")
+cmap = LinearSegmentedColormap.from_list("db", ["#2b2b30", "#f97316"])
+im = ax.imshow(grid.values, cmap=cmap, vmin=0, vmax=1)
+names = {"ar": "Arabic", "de": "German", "en": "English"}
+ax.set_xticks(range(3), [names[l] for l in L], color="#e4e4e7", fontsize=12)
+ax.set_yticks(range(3), [names[l] for l in L], color="#e4e4e7", fontsize=12)
+ax.set_xlabel("document language", color="#a1a1aa", fontsize=12)
+ax.set_ylabel("question language", color="#a1a1aa", fontsize=12)
+ax.set_title("Recall@1 — BGE-M3", color="#f4f4f5", fontsize=14)
+for i in range(3):
+    for j in range(3):
+        ax.text(j, i, f"{grid.values[i, j]:.2f}", ha="center", va="center", color="#ffffff", fontsize=16, weight="bold")
+for side in ax.spines.values():
+    side.set_visible(False)
+ax.tick_params(length=0)
+bar = fig.colorbar(im, ax=ax, fraction=0.046)
+bar.ax.tick_params(colors="#a1a1aa")
+bar.outline.set_visible(False)
+plt.tight_layout()
+plt.savefig("docs/figures/retrieval_heatmap_dark.png", dpi=200, facecolor="#141416")
 print(json.dumps(d)[:600])

@@ -21,6 +21,8 @@ ocr_docs = pd.read_csv(f"{R}/ocr/ocr_per_document.csv")
 ner = pd.read_csv(f"{R}/ner/ner_results.csv")
 ret = pd.read_csv(f"{R}/retrieval/retrieval_results.csv")
 qa = pd.read_csv(f"{R}/qa/qa_results.csv")
+import glob as _glob
+N_TESTS = sum(open(f, encoding="utf-8").read().count("\ndef test_") for f in _glob.glob("tests/test_*.py"))
 QN = int(qa.n.max())
 OCR_N = int(ocr_docs.groupby("lang").doc.nunique().max())
 
@@ -174,6 +176,8 @@ t.alignment = WD_ALIGN_PARAGRAPH.CENTER
 para("Cross-lingual Understanding of Official Documents\nin Arabic, German and English — reading, extracting and answering questions",
      size=14, align=WD_ALIGN_PARAGRAPH.CENTER, color=GREY)
 doc.add_paragraph()
+author = para("", bold_lead="Amer Al-Harahsheh", align=WD_ALIGN_PARAGRAPH.CENTER)
+author.runs[0].font.size = Pt(13)
 para("Project documentation · Natural Language Processing (project-based learning)",
      size=11.5, align=WD_ALIGN_PARAGRAPH.CENTER)
 para("OCR · Named-entity recognition · Retrieval-augmented generation · Large language models",
@@ -193,14 +197,14 @@ para(
     "organisations, places, dates, amounts, IBANs, phone numbers) and answers questions about it in the "
     "user's own language, even when the document is written in another of the three languages. "
     "Every component was selected by a controlled comparison of classical machine-learning methods and "
-    "deep-learning models on real, public benchmarks, with no synthetic data: four OCR engines on KITAB-Bench, "
-    "XFUND and SROIE; four NER models on WikiANN; nine retrievers on MLQA across nine language pairs; and two "
+    "deep-learning models on real, public benchmarks, with no synthetic data: three OCR engines (four configurations) on "
+    "KITAB-Bench, XFUND and SROIE; four NER models on WikiANN; nine retrievers on MLQA across nine language pairs; and two "
     "LLM sizes under three conditions on MLQA."
 )
 para(
     f"Deep models won wherever languages differ. For cross-lingual retrieval, lexical methods (TF-IDF, BM25) fell "
     f"to an MRR@10 of about {f2(ret_m.loc[('BM25', True), 'mrr@10'])}, while {best_ret} kept "
-    f"{f2(ret_m.loc[(best_ret, True), 'mrr@10'])}. For NER, transformers reached an average F1 of "
+    f"{f2(ret_m.loc[(best_ret, True), 'mrr@10'])}. For NER, transformers reached an average F1 of up to "
     f"{f2(ner_avg.max())} versus {f2(ner_avg['CRF'])} for a CRF, and training on all three languages was "
     f"essential: an English-only model dropped to F1 {f2(zs[zs.test_lang == 'ar'].f1.min())}–"
     f"{f2(zs[zs.test_lang == 'ar'].f1.max())} on Arabic. Retrieval-augmented generation raised the answer F1 of "
@@ -239,7 +243,7 @@ bullets([
     "Four controlled experiments, one per pipeline stage, each comparing classical ML against deep learning "
     "on real public data, which justify every design choice in the application.",
     "A cross-lingual evaluation over all nine question-language × document-language pairs.",
-    "A tested, reproducible code base: 94 unit tests, one Kaggle notebook per experiment, results stored as "
+    f"A tested, reproducible code base: {N_TESTS} unit tests, one Kaggle notebook per experiment, results stored as "
     "CSV files and figures in the repository.",
 ])
 
@@ -283,9 +287,10 @@ para(f"Sizes. OCR: {ocr_docs.doc.nunique() // 1} pages ({ocr_docs.groupby('lang'
 heading("System architecture", 1)
 figure("docs/figures/architecture.png", "DocBridge pipeline and the Gradio application.", width=16.4)
 bullets([
-    ("OCR. ", "Images are converted to grayscale, upscaled 2× when the short side is below 1,500 px, denoised "
-              "(non-local means, h = 7) and contrast-enhanced (CLAHE), then read by Tesseract 5 (LSTM) with the "
-              "Arabic, German and English models loaded together."),
+    ("OCR. ", "The original image is read by Tesseract 5 (LSTM) with the Arabic, German and English models "
+              "loaded together. An optional OpenCV clean-up (grayscale, 2× upscaling of small scans, non-local "
+              "means denoising, CLAHE contrast) exists, but it is switched off because Experiment 1 showed that it "
+              "hurts German scans and barely changes Arabic."),
     ("Language identification. ", "A document is Arabic when at least half of its letters are Arabic; otherwise "
                                   "langdetect decides between German and English."),
     ("Extraction. ", "An XLM-RoBERTa token classifier fine-tuned on WikiANN (AR + DE + EN) tags people, "
@@ -297,7 +302,8 @@ bullets([
                     "with FAISS. Each new document replaces the previous index."),
     ("Generation. ", "The top chunks and the question are given to Qwen2.5-7B-Instruct (4-bit NF4). The system "
                      "prompt requires answering only from the context, and the answer language is set from the "
-                     "question's language."),
+                     "question's language. When the document is in another language, the prompt also asks the model "
+                     "to translate the document's words and keep only names, numbers, dates and codes as written."),
 ])
 
 heading("Experiment 1 — OCR", 1)
@@ -318,9 +324,11 @@ engines = list(piv.index)
 for j, l in enumerate(["ar", "de", "en"]):
     valid = piv[l][piv[l] < 0.999]
     best_cells.add((engines.index(valid.idxmin()), 1 + j))
+ok_sec = ocr_valid.groupby("engine").seconds.mean()
 table(["Engine", "CER Arabic", "CER German", "CER English", "s / page (mean)"],
-      [[e, *[f3(piv.loc[e, l]) for l in ["ar", "de", "en"]], f"{sec_piv.loc[e].mean():.1f}"] for e in engines],
-      "OCR character error rate per language (best per column in bold).", widths=[6, 2.6, 2.6, 2.6, 2.6],
+      [[e, *[f3(piv.loc[e, l]) if piv.loc[e, l] < 0.999 else "failed" for l in ["ar", "de", "en"]],
+        f"{ok_sec[e]:.1f}"] for e in engines],
+      "OCR character error rate per language (best per column in bold; seconds averaged over successful runs).", widths=[6, 2.6, 2.6, 2.6, 2.6],
       bold_best=best_cells)
 figure(f"{R}/ocr/ocr_cer.png", "Character error rate by engine and language (lower is better).")
 figure(f"{R}/ocr/ocr_seconds.png", "Seconds per page by engine and language.")
@@ -331,22 +339,28 @@ for l in ["ar", "de", "en"]:
     if len(v):
         obs.append(f"{LANG[l]}: best {v.iloc[0].engine} (CER {f3(v.iloc[0].cer)})")
 para("Best engine per language — " + "; ".join(obs) + ".")
-fast = ocr.groupby("engine").seconds.mean().sort_values()
-para(f"Speed differs by more than an order of magnitude: {fast.index[0]} needs {fast.iloc[0]:.1f} s per page on "
-     f"average and {fast.index[-1]} {fast.iloc[-1]:.1f} s. The application uses Tesseract because it is fast, "
-     f"runs without a GPU and reads all three scripts in one pass; the experiment shows where a slower deep model "
-     f"would buy accuracy.")
+fast = ok_sec.sort_values()
+sec_en = ocr[ocr.lang == "en"].set_index("engine").seconds
+para(f"Speed differs strongly. On the English pages, where every engine ran, {fast.index[0]} needs "
+     f"{sec_en[fast.index[0]]:.1f} s per page and {fast.index[-1]} {sec_en[fast.index[-1]]:.1f} s, about "
+     f"{int(sec_en[fast.index[-1]] / sec_en[fast.index[0]])}× slower. The application "
+     f"uses Tesseract because it is fast, runs without a GPU and reads all three scripts in one pass; on Arabic, "
+     f"EasyOCR is more accurate, which shows where a slower deep model would buy accuracy.")
 tp = ocr.set_index(["engine", "lang"]).cer
-para(f"Preprocessing is not free: on the clean, born-digital KITAB pages it changed Tesseract's Arabic CER from "
-     f"{f3(tp[('Tesseract (LSTM)', 'ar')])} to {f3(tp[('Tesseract (LSTM) + preprocessing', 'ar')])}, and on "
-     f"German from {f3(tp[('Tesseract (LSTM)', 'de')])} to {f3(tp[('Tesseract (LSTM) + preprocessing', 'de')])}. "
-     f"Denoising and upscaling help noisy phone photos but can erase thin strokes on scans that are already clean.")
+para(f"Preprocessing did not pay off. On the German XFUND scans it raised Tesseract's CER from "
+     f"{f3(tp[('Tesseract (LSTM)', 'de')])} to {f3(tp[('Tesseract (LSTM) + preprocessing', 'de')])}; on Arabic it "
+     f"changed CER only from {f3(tp[('Tesseract (LSTM)', 'ar')])} to {f3(tp[('Tesseract (LSTM) + preprocessing', 'ar')])} "
+     f"and on English from {f3(tp[('Tesseract (LSTM)', 'en')])} to {f3(tp[('Tesseract (LSTM) + preprocessing', 'en')])}, "
+     f"while doubling the time per page. Denoising and upscaling can erase thin strokes on scans that are already "
+     f"clean. The application therefore reads the original image.")
 para("English CER is high for every engine because SROIE receipts are short, dense and multi-column; the reference "
      "lists words in annotation order, so a correct transcription in a different reading order is still penalized.")
 if len(ocr_failed):
-    failed = ", ".join(f"{r.engine} on {LANG[r.lang]}" for r in ocr_failed.itertuples())
-    para(f"Note: {failed} failed on every page (GPU out of memory in fp32 on a 16 GB T4); these cells are reported "
-         f"as CER 1.0 and excluded from the comparison above.", italic=True, color=GREY)
+    failed_eng = sorted(set(ocr_failed.engine))
+    failed_langs = " and ".join(LANG[l] for l in ocr_failed.lang)
+    para(f"Note: {', '.join(failed_eng)} failed on every {failed_langs} page (GPU out of memory in fp32 on a 16 GB "
+         f"T4). These cells are marked 'failed' and excluded from the comparison and the timing.",
+         italic=True, color=GREY)
 
 heading("Experiment 2 — Named-entity recognition", 1)
 heading("Setup", 2)
@@ -390,10 +404,6 @@ para(f"Each step towards deeper, pre-trained models helps. The CRF reaches a mea
      f"the BiLSTM-CRF {f3(ner_avg['BiLSTM-CRF'])}, mostly by improving English and German; the transformers "
      f"{f3(ner_avg['mBERT'])} (mBERT) and {f3(ner_avg['XLM-RoBERTa-base'])} (XLM-RoBERTa). The gain comes from "
      f"pre-training: the transformers already know the words and contexts from large multilingual corpora.")
-para(f"{best_ner} scored slightly higher than XLM-RoBERTa in this run (a difference of "
-     f"{f3(abs(ner_avg['mBERT'] - ner_avg['XLM-RoBERTa-base']))} F1, with a short 2-epoch fine-tuning budget). "
-     f"The application uses XLM-RoBERTa, which was trained in the demo notebook; given the small gap either "
-     f"would serve, and we report the measured ranking as it is.")
 zsa = zs[zs.test_lang == "ar"].set_index("model").f1
 mla = ner_multi[ner_multi.test_lang == "ar"].set_index("model").f1
 para(f"Multilingual training is essential for Arabic. Trained on English only, Arabic F1 falls to "
@@ -443,7 +453,7 @@ para(f"Lexical methods are competitive only within one language. BM25 reaches an
      f"stemming is a clear win for Arabic: BM25 on Arabic→Arabic rises from "
      f"{f3(ret[(ret.retriever == 'BM25') & (ret.q_lang == 'ar') & (ret.c_lang == 'ar')]['mrr@10'].iloc[0])} to "
      f"{f3(ret[(ret.retriever == 'BM25 + AR stem') & (ret.q_lang == 'ar') & (ret.c_lang == 'ar')]['mrr@10'].iloc[0])}.")
-para("Averaged Word2Vec vectors nearly fail (MRR below 0.11 everywhere): averaging blurs the meaning of a long "
+para("Averaged Word2Vec vectors nearly fail (MRR@10 below 0.06 everywhere): averaging blurs the meaning of a long "
      "paragraph, and vectors trained per language live in unrelated spaces.")
 para(f"Transformer encoders close the language gap. {best_ret} keeps an MRR@10 of "
      f"{f3(ret_m.loc[(best_ret, True), 'mrr@10'])} across languages, almost the same as within a language "
@@ -502,9 +512,12 @@ figure("docs/screenshots/demo_3_ask_en.png", "Ask: an English question about the
                                              "retrieved passages and their similarity scores.")
 figure("docs/screenshots/demo_3_ask_ar.png", "Ask: the same German document questioned in Arabic; the answer is "
                                              "given in Arabic.")
-para("The extraction view also shows typical errors: the street name 'Neversstraße' produced a spurious location "
-     "'Never', and the Arabic answer kept one German word ('laboratorien'). Such errors are visible to the user "
-     "because the retrieved passages are always shown next to the answer.")
+para("These screenshots also show two errors that testing revealed. The street name 'Neversstraße' produced a "
+     "spurious location 'Never', because the NER model labelled only part of the word; entities are now extended to "
+     "whole words, and a unit test checks this. The Arabic answer kept one German word ('laboratorien'); the prompt "
+     "now asks the model to translate document words into the question's language, which still has to be "
+     "confirmed in a new run. Errors like these stay visible to the user because the retrieved passages are "
+     "always shown next to the answer.")
 
 heading("Discussion and limitations", 1)
 bullets([
@@ -515,8 +528,8 @@ bullets([
                            "differences of a few points between close models should not be over-interpreted."),
     ("Domain shift. ", "NER is trained on Wikipedia, not on forms or invoices; QA is evaluated on Wikipedia "
                        "paragraphs. Official documents have their own layouts and vocabulary."),
-    ("OCR. ", "English OCR is evaluated on receipts only; the application uses Tesseract for speed and does not "
-              "let the user choose the engine."),
+    ("OCR. ", "English OCR is evaluated on receipts only; the application uses Tesseract for speed, although "
+              "EasyOCR is more accurate on Arabic, and does not let the user choose the engine."),
     ("Rule-based fields. ", "Date patterns check the format but not the calendar (e.g. day ≤ 31); Arabic "
                             "normalization does not unify ta marbuta or hamza seats."),
     ("Hardware. ", "Qwen2.5-VL needs fp32 on T4 GPUs (fp16 overflows), which makes it slow and memory-hungry."),
@@ -525,7 +538,7 @@ bullets([
 heading("Conclusion and future work", 1)
 para("DocBridge reads, extracts and answers questions about official documents across Arabic, German and English. "
      "Four experiments on real data show where deep learning is necessary: cross-lingual retrieval, multilingual "
-     "NER and grounded answer generation. The application uses the components these experiments support.")
+     "NER and grounded answer generation. The application follows these results where cost allows: multilingual NER, multilingual-e5 retrieval with an LLM, and Tesseract without preprocessing.")
 para("Next steps:")
 bullets(["Fine-tune NER on document-specific data (forms, invoices) and add field types such as IBAN owner, "
          "due date and total.",
@@ -536,11 +549,11 @@ bullets(["Fine-tune NER on document-specific data (forms, invoices) and add fiel
 heading("Reproducibility", 1)
 para("Code, notebooks, results and this document are in the repository: ").add_run(REPO)
 table(["Path", "Content"], [
-    ["idp_core/", "Application pipeline: preprocessing, OCR, extraction, retrieval, generation"],
+    ["idp_core/", "Application pipeline: OCR (+ optional preprocessing), extraction, retrieval, generation"],
     ["experiments/", "Data loaders, metrics and the four experiments"],
     ["notebooks/", "One Kaggle notebook per experiment + demo_app.ipynb"],
     ["results/", "CSV tables and figures from the Kaggle runs used in this document"],
-    ["tests/", "94 unit tests (pytest), runnable without a GPU"],
+    ["tests/", f"{N_TESTS} unit tests (pytest), runnable without a GPU"],
     ["app.py", "Gradio application (Read · Extract · Ask)"],
 ], "Repository layout.", widths=[3.5, 12.9])
 para("To reproduce an experiment: import its notebook on Kaggle, choose GPU T4 x2 and Internet On, and run all "

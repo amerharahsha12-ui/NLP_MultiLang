@@ -25,7 +25,7 @@ def main(argv):
     if len(argv) < 3:
         print(USAGE)
         return 1
-    qa = build_pipeline(os.environ.get("IDP_LLM", "Qwen/Qwen2.5-7B-Instruct"))
+    qa = build_pipeline(os.environ.get("DOCBRIDGE_LLM", "Qwen/Qwen2.5-7B-Instruct"))
     info = qa.ingest(argv[1], os.path.basename(argv[1]))
     print(info["message"])
     print("--- extracted text ---\n" + info["text"][:1500])

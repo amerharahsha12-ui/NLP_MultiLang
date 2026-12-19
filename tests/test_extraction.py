@@ -91,3 +91,16 @@ def test_ner_entities_are_extended_to_whole_words():
     start = text.index("Never")
     assert whole_word(text, start, start + 5) == "Neversstraße"
     assert whole_word(text, text.index("Berlin"), len(text)) == "Berlin"
+
+
+def test_area_codes_stay_with_their_numbers():
+    assert values("Telefon: 030 12345678 / 0171 1234567", "PHONE") == ["030 12345678", "0171 1234567"]
+    assert values("Tel 0511 5326711 Fax", "PHONE") == ["0511 5326711"]
+
+
+def test_repeated_number_is_listed_once():
+    assert values("Mobil: 15145099033 15145099033 Schulische", "PHONE") == ["15145099033"]
+
+
+def test_single_number_keeps_its_format():
+    assert values("Tel.: 0511/5326711", "PHONE") == ["0511/5326711"]

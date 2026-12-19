@@ -2,8 +2,9 @@ const pptxgen = require("pptxgenjs");
 const fs = require("fs");
 
 const D = JSON.parse(fs.readFileSync("docs/slides_data.json", "utf8"));
-const NAVY = "1B2A41", ORANGE = "E4572E", TEAL = "2A9D8F", SLATE = "5C6B80", LIGHT = "F3F5F8", WHITE = "FFFFFF",
-  INK = "1F2933", MUTED = "6B7785", LANGC = { ar: TEAL, de: ORANGE, en: "3D5A80" };
+const BG = "0E0E10", BG2 = "141416", PANEL = "1B1B1E", PANEL3 = "2B2B30", LINE = "2E2E33";
+const NAVY = "F4F4F5", ORANGE = "F97316", TEAL = "FDBA74", SLATE = "A1A1AA", LIGHT = "1F1F23", WHITE = "FFFFFF",
+  INK = "E4E4E7", MUTED = "8B8B94", GREYBAR = "71717A", LANGC = { ar: "F97316", de: "FACC15", en: "D4D4D8" };
 const HEAD = "Cambria", BODY = "Calibri";
 const REPO = "github.com/amerharahsha12-ui/NLP_MultiLang  (branch AMNLP)";
 const f2 = (x) => x.toFixed(2);
@@ -15,12 +16,12 @@ pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
 pres.defineSlideMaster({
   title: "DARK",
-  background: { color: NAVY },
+  background: { color: BG },
   objects: [],
 });
 pres.defineSlideMaster({
   title: "CONTENT",
-  background: { color: WHITE },
+  background: { color: BG2 },
   objects: [
     { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.35, w: 12.1, h: 0.85, fontFace: HEAD,
       fontSize: 30, bold: true, color: NAVY, valign: "middle", margin: 0 }, text: "" } },
@@ -33,7 +34,7 @@ pres.defineSlideMaster({
 const CHART_BASE = () => ({
   catAxisLabelColor: INK, valAxisLabelColor: MUTED, catAxisLabelFontFace: BODY, valAxisLabelFontFace: BODY,
   catAxisLabelFontSize: 12, valAxisLabelFontSize: 11, dataLabelFontFace: BODY, dataLabelFontSize: 10,
-  dataLabelColor: INK, valGridLine: { color: "E3E7ED", size: 0.75 }, catGridLine: { style: "none" },
+  dataLabelColor: INK, valGridLine: { color: LINE, size: 0.75 }, catGridLine: { style: "none" },
   legendFontFace: BODY, legendFontSize: 12, legendColor: INK, titleFontFace: BODY, titleColor: INK, titleFontSize: 13,
 });
 
@@ -72,15 +73,17 @@ function textBox(slide, text, opts) {
   s.addText("DocBridge", { x: 0.8, y: 1.5, w: 11.5, h: 1.2, fontFace: HEAD, fontSize: 66, bold: true, color: WHITE,
     margin: 0, isTextBox: true });
   s.addText("Cross-lingual Understanding of Official Documents", { x: 0.8, y: 2.7, w: 11.5, h: 0.8, fontFace: HEAD,
-    fontSize: 32, color: "CFD8E3", margin: 0, isTextBox: true });
+    fontSize: 32, color: "D4D4D8", margin: 0, isTextBox: true });
   s.addText([
     { text: "Read · Extract · Ask", options: { color: ORANGE, bold: true } },
     { text: "   —   English · Deutsch · ", options: { color: WHITE } },
     { text: "العربية", options: { color: WHITE, rtlMode: true } },
   ], { x: 0.8, y: 3.7, w: 11.5, h: 0.6, fontFace: BODY, fontSize: 22, margin: 0, isTextBox: true });
+  s.addText("Amer Al-Harahsheh", { x: 0.8, y: 4.6, w: 11.5, h: 0.5, fontFace: BODY, fontSize: 20, bold: true,
+    color: WHITE, margin: 0, isTextBox: true });
   s.addText("OCR · Named-entity recognition · Retrieval-augmented generation · LLMs\nNLP project-based learning",
-    { x: 0.8, y: 5.4, w: 11.5, h: 0.8, fontFace: BODY, fontSize: 15, color: "AEB9C7", margin: 0, isTextBox: true });
-  s.addText(REPO, { x: 0.8, y: 6.4, w: 11.5, h: 0.4, fontFace: BODY, fontSize: 13, color: "AEB9C7", margin: 0,
+    { x: 0.8, y: 5.4, w: 11.5, h: 0.8, fontFace: BODY, fontSize: 15, color: "A1A1AA", margin: 0, isTextBox: true });
+  s.addText(REPO, { x: 0.8, y: 6.4, w: 11.5, h: 0.4, fontFace: BODY, fontSize: 13, color: "A1A1AA", margin: 0,
     isTextBox: true });
   s.addNotes("DocBridge reads official documents in Arabic, German and English, extracts their key information and " +
     "answers questions about them in the user's language. Everything shown was run on real public data on Kaggle.");
@@ -109,7 +112,7 @@ function textBox(slide, text, opts) {
   const s = content("DocBridge: one pipeline, three tabs",
     "Tesseract reads the page, the language is detected, XLM-RoBERTa and regex rules extract the fields, " +
     "e5 embeddings + FAISS retrieve the relevant chunks, and Qwen2.5-7B answers in the question's language.");
-  s.addImage({ path: "docs/figures/architecture.png", x: 0.6, y: 1.5, w: 12.1, h: 2.42 });
+  s.addImage({ path: "docs/figures/architecture_dark.png", x: 0.6, y: 1.5, w: 12.1, h: 2.42 });
   const tabs = [
     ["1 · Read", "Upload a scan; get the text and its language."],
     ["2 · Extract", "People, organisations, places + dates, amounts, IBAN, phone."],
@@ -124,7 +127,7 @@ function textBox(slide, text, opts) {
 }
 
 {
-  const s = content("Every component was chosen by an experiment",
+  const s = content("Every stage was tested by an experiment",
     "Each experiment compares classical machine learning with deep learning on real data, for one stage of the pipeline.");
   const ex = [
     ["OCR", "Tesseract (LSTM) ± preprocessing", "EasyOCR (CRNN), Qwen2.5-VL", "CER · WER · s/page"],
@@ -135,7 +138,7 @@ function textBox(slide, text, opts) {
   ex.forEach(([task, cls, deep, met], i) => {
     const x = 0.6 + i * 3.08;
     card(s, x, 1.55, 2.85, 4.9);
-    circle(s, x + 0.25, 1.8, 0.7, String(i + 1), NAVY);
+    circle(s, x + 0.25, 1.8, 0.7, String(i + 1), PANEL3);
     textBox(s, task, { x: x + 1.1, y: 1.85, w: 1.65, h: 0.6, fontFace: HEAD, fontSize: 20, bold: true, color: NAVY,
       valign: "middle" });
     textBox(s, "Classical", { x: x + 0.25, y: 2.8, w: 2.4, h: 0.35, fontSize: 13, bold: true, color: MUTED });
@@ -149,7 +152,7 @@ function textBox(slide, text, opts) {
 {
   const s = content("All data is real and public",
     "No synthetic data anywhere. The sample documents in the app come from the same datasets, with their ground truth.");
-  const hdr = (t) => ({ text: t, options: { bold: true, color: WHITE, fill: { color: NAVY }, fontSize: 15 } });
+  const hdr = (t) => ({ text: t, options: { bold: true, color: WHITE, fill: { color: PANEL3 }, fontSize: 15 } });
   const rows = [
     [hdr("Dataset"), hdr("Language"), hdr("What it contains"), hdr("Used for")],
     ["KITAB-Bench", "Arabic", "Official / academic document pages, human-reviewed text", "OCR"],
@@ -159,36 +162,39 @@ function textBox(slide, text, opts) {
     ["MLQA", "AR · DE · EN", "Human questions over parallel Wikipedia paragraphs", "Retrieval, answers"],
   ];
   s.addTable(rows, { x: 0.6, y: 1.6, w: 12.1, colW: [2.4, 2.0, 5.6, 2.1], fontFace: BODY, fontSize: 15, color: INK,
-    border: { type: "solid", color: "DDE2E8", pt: 0.75 }, rowH: 0.62, valign: "middle", autoFit: false,
-    fill: { color: WHITE } });
+    border: { type: "solid", color: LINE, pt: 0.75 }, rowH: 0.62, valign: "middle", autoFit: false,
+    fill: { color: PANEL } });
   textBox(s, D.ocr_pages + " OCR pages · 60,000 NER training sentences · 9 language pairs × 1,000 retrieval questions · " + D.qa_answers.toLocaleString("en-US") + " generated answers",
     { x: 0.6, y: 5.75, w: 12.1, h: 0.5, fontSize: 15, italic: true, color: SLATE });
 }
 
 {
-  const engines = Object.keys(D.ocr);
+  const all = Object.keys(D.ocr);
   const short = (e) => e.replace("Qwen2.5-VL-3B-Instruct (VLM)", "Qwen2.5-VL (VLM)").replace(" + preprocessing", " + prep.");
-  const failed = [];
+  const engines = all.filter((e) => ["ar", "de", "en"].every((l) => D.ocr[e][l] < 0.999));
+  const partial = all.filter((e) => !engines.includes(e));
   const data = ["ar", "de", "en"].map((l) => ({
-    name: { ar: "Arabic", de: "German", en: "English" }[l], labels: engines.map(short),
-    values: engines.map((e) => { const v = D.ocr[e][l]; if (v >= 0.999) { failed.push(`${short(e)} (${l})`); return 0; } return v; }),
+    name: { ar: "Arabic", de: "German", en: "English" }[l], labels: engines.map(short), values: engines.map((e) => D.ocr[e][l]),
   }));
+  const tess = "Tesseract (LSTM)", prep = "Tesseract (LSTM) + preprocessing", vlm = partial[0];
   const s = content("Exp 1 · OCR: no engine wins everywhere",
-    "Character error rate, lower is better. EasyOCR is best on Arabic, Tesseract on German; the vision-language model " +
-    "is accurate but the slowest. The app uses Tesseract for speed and because it reads all three scripts in one pass.");
+    "Character error rate, lower is better. EasyOCR is best on Arabic, Tesseract on German. Our OpenCV preprocessing " +
+    "made German worse (" + f2(D.ocr[tess].de) + " → " + f2(D.ocr[prep].de) + "), so the app reads the original image. " +
+    (vlm ? short(vlm) + " ran only on English (CER " + f2(D.ocr[vlm].en) + ", " + D.ocr[vlm].sec_en.toFixed(1) +
+      " s per page); on Arabic and German it ran out of GPU memory. " : "") +
+    "The app uses Tesseract for speed and because it reads all three scripts in one pass.");
   s.addChart(pres.charts.BAR, data, { x: 0.6, y: 1.45, w: 7.9, h: 5.3, barDir: "col", barGrouping: "clustered",
     chartColors: [LANGC.ar, LANGC.de, LANGC.en], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00",
     showLegend: true, legendPos: "b", showTitle: true, title: "Character error rate (lower is better)",
     valAxisMinVal: 0, valAxisMaxVal: 0.6, ...CHART_BASE() });
-  const best = (l) => engines.filter((e) => D.ocr[e][l] < 0.999).sort((a, b) => D.ocr[a][l] - D.ocr[b][l])[0];
-  const fastest = engines.slice().sort((a, b) => D.ocr[a].sec - D.ocr[b].sec)[0];
-  const slowest = engines.slice().sort((a, b) => D.ocr[b].sec - D.ocr[a].sec)[0];
+  const best = (l) => engines.slice().sort((a, b) => D.ocr[a][l] - D.ocr[b][l])[0];
   stat(s, 8.9, 1.55, 3.9, f2(D.ocr[best("ar")].ar), `best Arabic CER — ${short(best("ar"))}`, TEAL);
-  stat(s, 8.9, 3.25, 3.9, `${D.ocr[fastest].sec} s`, `per page — ${short(fastest)}, the fastest (${short(slowest)}: ${D.ocr[slowest].sec} s)`, NAVY);
-  textBox(s, failed.length
-    ? `Not shown: ${failed.join(", ")} — ran out of GPU memory.`
-    : "Preprocessing barely changes clean scans; it is meant for noisy photos.",
-    { x: 8.9, y: 5.2, w: 3.9, h: 1.2, fontSize: 14, italic: true, color: SLATE });
+  stat(s, 8.9, 3.25, 3.9, `${f2(D.ocr[tess].de)} → ${f2(D.ocr[prep].de)}`,
+    "German CER without → with our preprocessing: the app reads the original image", ORANGE);
+  textBox(s, vlm
+    ? `${short(vlm)}: English only (CER ${f2(D.ocr[vlm].en)}, ${D.ocr[vlm].sec_en.toFixed(0)} s per page vs ${D.ocr[tess].sec_en.toFixed(1)} s for Tesseract); Arabic and German ran out of GPU memory.`
+    : "",
+    { x: 8.9, y: 5.2, w: 3.9, h: 1.4, fontSize: 14, italic: true, color: SLATE });
 }
 
 {
@@ -203,7 +209,7 @@ function textBox(slide, text, opts) {
     values: order.map((m) => D.ner[m][l]),
   })), { x: 0.6, y: 1.45, w: 7.9, h: 5.3, barDir: "col", barGrouping: "clustered",
     chartColors: [LANGC.ar, LANGC.de, LANGC.en], showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00",
-    showLegend: true, legendPos: "b", showTitle: true, title: "Entity F1 (WikiANN test)", valAxisMinVal: 0.5,
+    showLegend: true, legendPos: "b", showTitle: true, title: "Entity F1 (WikiANN test)", valAxisMinVal: 0,
     valAxisMaxVal: 1, ...CHART_BASE() });
   stat(s, 8.9, 1.55, 3.9, `${f2(mean("CRF"))} → ${f2(mean("mBERT"))}`, "mean F1: classical CRF → mBERT transformer");
   stat(s, 8.9, 3.4, 3.9, f2(mean("BiLSTM-CRF")), "our own BiLSTM-CRF (char-CNN, PyTorch) — between the two", NAVY);
@@ -240,7 +246,7 @@ function textBox(slide, text, opts) {
   s.addChart(pres.charts.BAR, [
     { name: "Same language", labels: order, values: order.map((r) => D.ret[r].same) },
     { name: "Cross-lingual", labels: order, values: order.map((r) => D.ret[r].cross) },
-  ], { x: 0.6, y: 1.4, w: 8.2, h: 5.45, barDir: "bar", barGrouping: "clustered", chartColors: [SLATE, ORANGE],
+  ], { x: 0.6, y: 1.4, w: 8.2, h: 5.45, barDir: "bar", barGrouping: "clustered", chartColors: [GREYBAR, ORANGE],
     showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", showLegend: true, legendPos: "b",
     showTitle: true, title: "MRR@10 (higher is better)", valAxisMinVal: 0, valAxisMaxVal: 0.8, ...CHART_BASE(),
     catAxisLabelFontSize: 11 });
@@ -254,7 +260,7 @@ function textBox(slide, text, opts) {
   const s = content("BGE-M3 works for every language pair",
     "Recall@1 of BGE-M3 for each question language (rows) and document language (columns). Chance level is below 0.001 " +
     "because each question is searched against 1,500–9,900 paragraphs. Arabic stemming is a clear win for lexical search on Arabic.");
-  s.addImage({ path: "results/retrieval/retrieval_heatmap_best.png", x: 0.6, y: 1.4, w: 6.4, h: 5.33 });
+  s.addImage({ path: "docs/figures/retrieval_heatmap_dark.png", x: 0.6, y: 1.4, w: 6.4, h: 5.33 });
   const items = [
     [`${f2(D.bge_r1_range[0])} – ${f2(D.bge_r1_range[1])}`, "Recall@1 on all 9 pairs — no language combination breaks it", ORANGE],
     ["< 0.001", "chance level: the right paragraph among thousands", NAVY],
@@ -272,7 +278,7 @@ function textBox(slide, text, opts) {
   s.addChart(pres.charts.BAR, ["closed-book", "rag", "oracle"].map((mo) => ({
     name: { "closed-book": "Closed-book (LLM alone)", rag: "RAG (our system)", oracle: "Gold paragraph" }[mo],
     labels: models.map((m) => m.replace("-Instruct", "")), values: models.map((m) => D.qa[m][mo]),
-  })), { x: 0.6, y: 1.45, w: 7.9, h: 5.3, barDir: "col", barGrouping: "clustered", chartColors: [SLATE, ORANGE, TEAL],
+  })), { x: 0.6, y: 1.45, w: 7.9, h: 5.3, barDir: "col", barGrouping: "clustered", chartColors: [GREYBAR, ORANGE, TEAL],
     showValue: true, dataLabelPosition: "outEnd", dataLabelFormatCode: "0.00", showLegend: true, legendPos: "b",
     showTitle: true, title: "Answer F1 (MLQA, 9 language pairs)", valAxisMinVal: 0, valAxisMaxVal: 0.7, ...CHART_BASE() });
   stat(s, 8.9, 1.55, 3.9, `${(D.qa[big].rag / D.qa[big]["closed-book"]).toFixed(1)}×`,
@@ -291,14 +297,15 @@ function textBox(slide, text, opts) {
   textBox(s, "1 · Read — text and language from the scan", { x: 0.6, y: 4.65, w: 5.95, h: 0.4, fontSize: 15, bold: true, color: NAVY });
   textBox(s, "2 · Extract — entities and fields", { x: 6.75, y: 4.65, w: 5.95, h: 0.4, fontSize: 15, bold: true, color: NAVY });
   textBox(s, "Found: Thomas Sonntag (PER), Medizinische Hochschule Hannover (ORG), Berlin, Bayern (LOC), 01.01.1967 (DATE), phone numbers.\n" +
-    "Visible error: 'Never' tagged as a place — part of the street name 'Neversstraße'.",
+    "Found in testing: 'Never' tagged as a place, a piece of the street name 'Neversstraße'. Fixed: entities now cover whole words.",
     { x: 0.6, y: 5.2, w: 12.1, h: 1.3, fontSize: 15, paraSpaceAfter: 6 });
 }
 
 {
   const s = content("Demo · Ask in Arabic about a German document",
     "The question is in Arabic, the document in German. e5 retrieves the German passages, shown with their scores, and " +
-    "Qwen2.5 answers in Arabic. One German word leaked into the answer — a limit of the model we report openly.");
+    "Qwen2.5 answers in Arabic. One German word leaked into the answer; the prompt now asks the model to translate " +
+    "document words into the question's language. This screenshot is from the run before that change.");
   s.addImage({ path: "docs/screenshots/demo_3_ask_ar.png", x: 0.6, y: 1.45, w: 8.1, h: 4.15 });
   card(s, 9.0, 1.45, 3.7, 4.15);
   textBox(s, "Question (Arabic)", { x: 9.3, y: 1.7, w: 3.1, h: 0.4, fontSize: 14, bold: true, color: MUTED });
@@ -323,7 +330,7 @@ function textBox(slide, text, opts) {
   L.forEach(([h, b], i) => {
     const x = 0.6 + (i % 2) * 6.15, y = 1.55 + Math.floor(i / 2) * 2.55;
     card(s, x, y, 5.95, 2.3);
-    circle(s, x + 0.3, y + 0.3, 0.7, String(i + 1), i === 3 ? SLATE : ORANGE);
+    circle(s, x + 0.3, y + 0.3, 0.7, String(i + 1), i === 3 ? PANEL3 : ORANGE);
     textBox(s, h, { x: x + 1.2, y: y + 0.32, w: 4.5, h: 0.65, fontFace: HEAD, fontSize: 19, bold: true, color: NAVY, valign: "middle" });
     textBox(s, b, { x: x + 1.2, y: y + 1.05, w: 4.5, h: 1.15, fontSize: 15 });
   });
@@ -333,8 +340,8 @@ function textBox(slide, text, opts) {
   const s = pres.addSlide({ masterName: "DARK" });
   s.addText("Read · Extract · Ask — across Arabic, German and English", { x: 0.8, y: 0.8, w: 11.7, h: 1.0,
     fontFace: HEAD, fontSize: 32, bold: true, color: WHITE, margin: 0, isTextBox: true });
-  s.addText("Four experiments on real data chose every component; the app runs on a free Kaggle GPU.",
-    { x: 0.8, y: 1.9, w: 11.7, h: 0.6, fontFace: BODY, fontSize: 18, color: "CFD8E3", margin: 0, isTextBox: true });
+  s.addText("Four experiments on real data tested every stage; the app runs on a free Kaggle GPU.",
+    { x: 0.8, y: 1.9, w: 11.7, h: 0.6, fontFace: BODY, fontSize: 18, color: "D4D4D8", margin: 0, isTextBox: true });
   s.addText("Next steps", { x: 0.8, y: 3.0, w: 6, h: 0.5, fontFace: HEAD, fontSize: 20, bold: true, color: ORANGE,
     margin: 0, isTextBox: true });
   s.addText([
@@ -345,7 +352,7 @@ function textBox(slide, text, opts) {
     isTextBox: true });
   s.addText("Thank you — questions?", { x: 0.8, y: 5.5, w: 11.7, h: 0.7, fontFace: HEAD, fontSize: 28, bold: true,
     color: WHITE, margin: 0, isTextBox: true });
-  s.addText(REPO, { x: 0.8, y: 6.3, w: 11.7, h: 0.4, fontFace: BODY, fontSize: 14, color: "AEB9C7", margin: 0,
+  s.addText(REPO, { x: 0.8, y: 6.3, w: 11.7, h: 0.4, fontFace: BODY, fontSize: 14, color: "A1A1AA", margin: 0,
     isTextBox: true });
 }
 

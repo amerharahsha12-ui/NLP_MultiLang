@@ -67,9 +67,9 @@ def samples():
 DESCRIPTIONS = {
     "app.py": "The Gradio application: three tabs (Read, Extract, Ask) on top of the pipeline.",
     "main.py": "Builds the pipeline (OCR, NER, retriever, LLM) and offers a command-line interface.",
-    "idp_core/ocr_preprocessing.py": "OpenCV clean-up before OCR: grayscale, 2× upscaling of small scans, denoising, CLAHE contrast.",
-    "idp_core/ocr.py": "Tesseract OCR for Arabic + German + English and language detection.",
-    "idp_core/text_preprocessing.py": "Text cleaning and chunking into overlapping word windows.",
+    "idp_core/ocr_preprocessing.py": "Optional OpenCV clean-up (grayscale, 2× upscaling, denoising, CLAHE). Tested in Experiment 1; off in the app because it hurt German scans.",
+    "idp_core/ocr.py": "Tesseract OCR for Arabic + German + English (original image, no preprocessing) and language detection.",
+    "idp_core/text_preprocessing.py": "Splits text into overlapping word windows (chunks) for retrieval.",
     "idp_core/extraction.py": "Key-information extraction: XLM-RoBERTa NER plus rule-based matchers (dates, amounts, IBAN, phone, e-mail).",
     "idp_core/retrieval.py": "multilingual-e5 embeddings and a FAISS index over the document's chunks.",
     "idp_core/generation.py": "Prompt building and the Qwen2.5-Instruct generator (4-bit).",

@@ -35,3 +35,30 @@ def test_tesseract_reads_rendered_english():
         font = ImageFont.load_default(size=72)
     draw.text((40, 50), "INVOICE 2024", fill="black", font=font)
     assert "INVOICE" in TesseractOCR().extract_text(img).upper()
+
+
+class _FakeTesseract:
+    def image_to_string(self, image, lang, config):
+        self.seen = image
+        return " text "
+
+
+def _run(ocr, monkeypatch):
+    import sys
+
+    import numpy as np
+
+    fake = _FakeTesseract()
+    monkeypatch.setitem(sys.modules, "pytesseract", fake)
+    img = np.full((50, 80, 3), 255, np.uint8)
+    return ocr.extract_text(img), fake.seen, img
+
+
+def test_app_ocr_reads_the_original_image_by_default(monkeypatch):
+    text, seen, img = _run(TesseractOCR(), monkeypatch)
+    assert text == "text" and seen is img
+
+
+def test_app_ocr_can_still_preprocess(monkeypatch):
+    _, seen, img = _run(TesseractOCR(preprocess=True), monkeypatch)
+    assert seen.ndim == 2 and seen.shape == (100, 160)

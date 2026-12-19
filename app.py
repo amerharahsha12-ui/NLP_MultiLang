@@ -84,5 +84,5 @@ def build_demo(qa) -> gr.Blocks:
 if __name__ == "__main__":
     from main import build_pipeline
 
-    qa = build_pipeline(os.environ.get("IDP_LLM", "Qwen/Qwen2.5-7B-Instruct"))
+    qa = build_pipeline(os.environ.get("DOCBRIDGE_LLM", "Qwen/Qwen2.5-7B-Instruct"))
     build_demo(qa).launch(share=True)

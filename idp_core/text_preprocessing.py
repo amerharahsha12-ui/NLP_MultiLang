@@ -1,11 +1,4 @@
-import re
-
-def clean_text(text):
-    text = re.sub(r'[^\w\s\.\,\?\!\u0600-\u06FF]', ' ', text)
-    text = re.sub(r'\s+', ' ', text).strip()
-    return text
-
-def chunk_text(text, chunk_size=300, overlap=50):
+def chunk_text(text: str, chunk_size: int = 300, overlap: int = 50) -> list[str]:
     if chunk_size <= 0 or overlap < 0 or overlap >= chunk_size:
         raise ValueError("Require chunk_size > 0 and 0 <= overlap < chunk_size.")
     words = text.split()

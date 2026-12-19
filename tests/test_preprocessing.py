@@ -5,7 +5,7 @@ import pytest
 from PIL import Image
 
 from idp_core.ocr_preprocessing import preprocess_ocr_image
-from idp_core.text_preprocessing import clean_text, chunk_text
+from idp_core.text_preprocessing import chunk_text
 
 
 def test_preprocess_accepts_rgb_array():
@@ -19,10 +19,6 @@ def test_preprocess_accepts_grayscale_array():
 
 def test_preprocess_accepts_pil_image():
     assert preprocess_ocr_image(Image.new("RGB", (80, 50), "white")).ndim == 2
-
-
-def test_clean_text_keeps_three_languages():
-    assert clean_text("مرحبا  Hello  Grüße ★") == "مرحبا Hello Grüße"
 
 
 def test_chunk_text_overlap():

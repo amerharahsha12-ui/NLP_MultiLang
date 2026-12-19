@@ -29,12 +29,14 @@ def detect_language(text: str) -> str:
 
 
 class TesseractOCR:
-    def __init__(self, langs: str = "ara+deu+eng"):
+    def __init__(self, langs: str = "ara+deu+eng", preprocess: bool = False):
         self.langs = langs
+        self.preprocess = preprocess
 
     def extract_text(self, image) -> str:
         import pytesseract
 
-        processed = preprocess_ocr_image(image)
-        text = pytesseract.image_to_string(processed, lang=self.langs, config="--psm 3")
+        if self.preprocess:
+            image = preprocess_ocr_image(image)
+        text = pytesseract.image_to_string(image, lang=self.langs, config="--psm 3")
         return text.strip()

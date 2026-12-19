@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
 STEPS = [("Document image", "scan / photo\nAR · DE · EN", "#e8eef7"),
-         ("OCR", "Tesseract 5 (LSTM)\n+ OpenCV preprocessing", "#d6e4f5"),
+         ("OCR", "Tesseract 5 (LSTM)\non the original image", "#d6e4f5"),
          ("Language ID", "script ratio +\nlangdetect", "#d6e4f5"),
          ("Extraction", "XLM-RoBERTa NER\n+ rule matchers", "#fde2c8"),
          ("Retrieval", "chunks → multilingual-e5\n→ FAISS", "#d9f0d9"),

@@ -273,7 +273,7 @@ const EXTRACT = (() => {
     ["DATE", `${NB}(?:${MONTHS})\\s+${D}{1,2},?\\s+${D}{4}`],
     ["AMOUNT", `(?<![A-Za-z])(?:${CUR})(?![A-Za-z])\\s?(?:${NUM})`],
     ["AMOUNT", `(?:${NUM})\\s?(?<![A-Za-z])(?:${CUR})(?![A-Za-z])`],
-    ["PHONE", `(?<!${W})(?:${LABEL})(?!${W})\\.?\\s*:?\\s*(?<v>\\+?[0-9٠-٩][0-9٠-٩\\s\\-/()]{6,18}[0-9٠-٩])`],
+    ["PHONE", `(?<!${W})(?:${LABEL})(?!${W})\\.?\\s*:?\\s*(?<v>\\+?[0-9٠-٩][0-9٠-٩\\s\\-/()]{6,30}[0-9٠-٩])`],
     ["PHONE", `(?<![\\p{L}\\p{N}_+])(?<v>\\+\\d{1,3}[\\s\\-]?\\(?\\d{1,4}\\)?(?:[\\s\\-]?\\d{2,5}){1,4})(?!${W})`],
     ["DOC_NUMBER", `${NB}[A-Z]{2,}[-/]?\\d{3,}[A-Z0-9-]*${NA}`],
   ].map(([k, p]) => [k, new RegExp(p, "gdu")]);
@@ -290,8 +290,17 @@ const EXTRACT = (() => {
         if (kind === "PHONE" && ((value.match(/\d/g) || []).length < 7 || onlyYears(value))) continue;
         const off = raw.indexOf(value);
         taken.push([s, e]);
-        const toks = [...value.matchAll(/[^\s/]+/g)], long = toks.filter((t) => (t[0].match(/\d/g) || []).length >= 7);
-        if (kind === "PHONE" && long.length >= 2) long.forEach((t) => found.push({ type: kind, value: t[0], start: s + off + t.index, end: s + off + t.index + t[0].length }));
+        const groups = [];
+        if (kind === "PHONE") {
+          let first = null;
+          for (const t of value.matchAll(/[^\s/]+/g)) {
+            if (first === null) first = t.index;
+            if ((t[0].match(/\d/g) || []).length >= 7) { groups.push([first, t.index + t[0].length]); first = null; }
+          }
+          if (first !== null && groups.length) groups[groups.length - 1][1] = value.length;
+        }
+        const seen = new Set();
+        if (groups.length >= 2) groups.forEach(([a, b]) => { const v = value.slice(a, b).split(/\s*\/\s*|\s+/).join(" "); if (!seen.has(v)) { seen.add(v); found.push({ type: kind, value: v, start: s + off + a, end: s + off + b }); } });
         else found.push({ type: kind, value, start: s + off, end: s + off + value.length });
       }
     }
@@ -370,7 +379,9 @@ function expOCR(e) {
   const st = EXP_STATE, engines = [...new Set(R.ocr.map((r) => r.engine))], langs = ["ar", "de", "en"];
   const val = (en, l, m) => { const r = R.ocr.find((x) => x.engine === en && x.lang === l); return r && !(m !== "seconds" && S.failed.has(en + "|" + l)) ? r[m] : null; };
   const best = (l) => engines.filter((en) => val(en, l, "cer") != null).sort((a, b) => val(a, l, "cer") - val(b, l, "cer"))[0];
-  const secs = engines.map((en) => ({ en, s: mean(langs.map((l) => val(en, l, "seconds"))) })).sort((a, b) => a.s - b.s);
+  const secs = engines.map((en) => ({ en, s: val(en, "en", "seconds") })).filter((x) => x.s != null).sort((a, b) => a.s - b.s);
+  const cerOf = (en, l) => R.ocr.find((x) => x.engine === en && x.lang === l).cer;
+  const prepDe = `${f2(cerOf("Tesseract (LSTM)", "de"))} → ${f2(cerOf("Tesseract (LSTM) + preprocessing", "de"))}`;
   const failedList = [...S.failed].map((k) => { const [en, l] = k.split("|"); return `${shortEngine(en)} (${L(l)})`; });
   const max = st.ocrMetric === "seconds" ? Math.ceil(Math.max(...R.ocr.map((r) => r.seconds)) / 5) * 5 : (st.ocrMetric === "wer" ? 1 : 0.6);
   const chart = bars({ cats: engines.map(shortEngine), series: langs.map((l) => ({ name: L(l), color: LC[l], values: engines.map((en) => val(en, l, st.ocrMetric)) })),
@@ -383,7 +394,7 @@ function expOCR(e) {
     <div class="grid g2"><div class="card"><h3>CER</h3><table class="tbl"><tr><th>${T().tblEngine}</th>${langs.map((l) => `<th>${L(l)}</th>`).join("")}<th>s / page</th></tr>${rows}</table></div>
       <div class="card finding"><div class="icon"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg></div><div><p>${fmt(e.finding, {
         bestAr: shortEngine(best("ar")), bestDe: shortEngine(best("de")), speedRatio: Math.floor(secs[secs.length - 1].s / secs[0].s),
-        fastest: shortEngine(secs[0].en), fastSec: secs[0].s.toFixed(1), slowest: shortEngine(secs[secs.length - 1].en), slowSec: secs[secs.length - 1].s.toFixed(1) })}</p></div></div></div></div>`;
+        fastest: shortEngine(secs[0].en), fastSec: secs[0].s.toFixed(1), slowest: shortEngine(secs[secs.length - 1].en), slowSec: secs[secs.length - 1].s.toFixed(1), prepDe })}</p></div></div></div></div>`;
   bindSeg("ocrM", (v) => { st.ocrMetric = v; renderExp(); });
 }
 
