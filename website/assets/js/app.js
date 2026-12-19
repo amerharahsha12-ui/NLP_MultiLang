@@ -377,7 +377,7 @@ function renderExp() {
 
 function expOCR(e) {
   const st = EXP_STATE, engines = [...new Set(R.ocr.map((r) => r.engine))], langs = ["ar", "de", "en"];
-  const val = (en, l, m) => { const r = R.ocr.find((x) => x.engine === en && x.lang === l); return r && !(m !== "seconds" && S.failed.has(en + "|" + l)) ? r[m] : null; };
+  const val = (en, l, m) => { const r = R.ocr.find((x) => x.engine === en && x.lang === l); return r && !S.failed.has(en + "|" + l) ? r[m] : null; };
   const best = (l) => engines.filter((en) => val(en, l, "cer") != null).sort((a, b) => val(a, l, "cer") - val(b, l, "cer"))[0];
   const secs = engines.map((en) => ({ en, s: val(en, "en", "seconds") })).filter((x) => x.s != null).sort((a, b) => a.s - b.s);
   const cerOf = (en, l) => R.ocr.find((x) => x.engine === en && x.lang === l).cer;
@@ -386,7 +386,7 @@ function expOCR(e) {
   const max = st.ocrMetric === "seconds" ? Math.ceil(Math.max(...R.ocr.map((r) => r.seconds)) / 5) * 5 : (st.ocrMetric === "wer" ? 1 : 0.6);
   const chart = bars({ cats: engines.map(shortEngine), series: langs.map((l) => ({ name: L(l), color: LC[l], values: engines.map((en) => val(en, l, st.ocrMetric)) })),
     max, fmtv: st.ocrMetric === "seconds" ? (v) => v.toFixed(1) : f2, height: 320 });
-  const rows = engines.map((en) => `<tr><td>${esc(en)}</td>${langs.map((l) => { const v = val(en, l, "cer"); return v == null ? `<td class="na">n/a</td>` : `<td${best(l) === en ? ' style="color:var(--gold);font-weight:800"' : ""}>${f3(v)}</td>`; }).join("")}<td>${mean(langs.map((l) => val(en, l, "seconds"))).toFixed(1)}</td></tr>`).join("");
+  const rows = engines.map((en) => `<tr><td>${esc(en)}</td>${langs.map((l) => { const v = val(en, l, "cer"); return v == null ? `<td class="na">n/a</td>` : `<td${best(l) === en ? ' style="color:var(--gold);font-weight:800"' : ""}>${f3(v)}</td>`; }).join("")}<td>${mean(langs.map((l) => val(en, l, "seconds")).filter((v) => v != null)).toFixed(1)}</td></tr>`).join("");
   $("#expBody").innerHTML = expHead(e, fmt(e.data, { pages: S.pages })) + `<div class="grid" style="margin-top:18px">
     <div class="card"><div class="controls"><h3 style="margin:0">${esc(e.title)}</h3>${seg("ocrM", Object.entries(e.metrics), st.ocrMetric)}</div>
       ${legendHTML(langs.map((l) => [L(l), LC[l]]))}<div dir="ltr">${chart}</div>
@@ -404,7 +404,7 @@ function expNER(e) {
   const order = ["CRF", "BiLSTM-CRF", "mBERT", "XLM-RoBERTa-base"].filter((x) => S.nerModels.includes(x));
   let chart, legend;
   if (st.nerMode === "multi") {
-    chart = bars({ cats: order.map(shortModel), series: langs.map((l) => ({ name: L(l), color: LC[l], values: order.map((md) => get(md, "ar+de+en", l)) })), max: 1, minv: 0.5, height: 320 });
+    chart = bars({ cats: order.map(shortModel), series: langs.map((l) => ({ name: L(l), color: LC[l], values: order.map((md) => get(md, "ar+de+en", l)) })), max: 1, height: 320 });
     legend = legendHTML(langs.map((l) => [L(l), LC[l]]));
   } else {
     const ser = [["mBERT", "ar+de+en", "#f97316"], ["mBERT", "en (zero-shot)", "#fed7aa"], ["XLM-RoBERTa-base", "ar+de+en", "#d4d4d8"], ["XLM-RoBERTa-base", "en (zero-shot)", "#71717a"]];
@@ -534,7 +534,7 @@ function deckSlides() {
     () => `<div class="s"><h2>${esc(d.problem)}</h2><div class="stat-row">${d.problemPts.map((p, i) => `<div class="card"><div class="chap-n" style="margin-bottom:14px">${i + 1}</div><p class="big" style="margin:0;color:var(--text)">${esc(p)}</p></div>`).join("")}</div></div>`,
     () => `<div class="s"><h2>${esc(d.pipeline)}</h2><img src="assets/img/architecture_dark.png" alt="" style="width:100%;border-radius:8px;border:1px solid var(--line)"><div class="steps" style="margin-top:18px">${t.steps.map(([h, , tag], i) => `<div class="step"><div class="n">${i + 1}</div><h4>${esc(h)}</h4><span class="tag">${esc(tag)}</span></div>`).join("")}</div></div>`,
     expSlide("ocr", () => { const en = [...new Set(R.ocr.map((r) => r.engine))]; return bars({ cats: en.map(shortEngine), series: ["ar", "de", "en"].map((l) => ({ name: L(l), color: LC[l], values: en.map((e) => S.failed.has(e + "|" + l) ? null : R.ocr.find((r) => r.engine === e && r.lang === l).cer) })), max: 0.6, height: 330 }); }),
-    expSlide("ner", () => { const o = ["CRF", "BiLSTM-CRF", "mBERT", "XLM-RoBERTa-base"]; return bars({ cats: o.map(shortModel), series: ["ar", "de", "en"].map((l) => ({ name: L(l), color: LC[l], values: o.map((m) => R.ner.find((r) => r.model === m && r.train_lang === "ar+de+en" && r.test_lang === l).f1) })), max: 1, minv: 0.5, height: 330 }); }),
+    expSlide("ner", () => { const o = ["CRF", "BiLSTM-CRF", "mBERT", "XLM-RoBERTa-base"]; return bars({ cats: o.map(shortModel), series: ["ar", "de", "en"].map((l) => ({ name: L(l), color: LC[l], values: o.map((m) => R.ner.find((r) => r.model === m && r.train_lang === "ar+de+en" && r.test_lang === l).f1) })), max: 1, height: 330 }); }),
     expSlide("ret", () => { const o = ["Word2Vec Skip-gram", "TF-IDF", "BM25 + AR stem", "LaBSE", "multilingual-e5-base", "BGE-M3"]; return hbars({ cats: o, series: [{ name: ex.ret.same, color: "#71717a", values: o.map((r) => S.rm(r, false)) }, { name: ex.ret.cross, color: "#ea580c", values: o.map((r) => S.rm(r, true)) }], max: 0.8 }); }),
     expSlide("qa", () => bars({ cats: S.models.map(shortModel), series: ["closed-book", "rag", "oracle"].map((mo, i) => ({ name: ex.qa.modes[mo], color: ["#71717a", "#f97316", "#fed7aa"][i], values: S.models.map((m) => S.qm(m, mo)) })), max: 1, height: 330 })),
     () => `<div class="s"><h2>${esc(d.demo)}</h2><div class="two"><img src="assets/img/demo_3_ask_ar.png" alt="" style="width:100%;border-radius:14px;border:1px solid var(--line)"><p class="big">${esc(t.shots[3][3])}</p></div></div>`,
