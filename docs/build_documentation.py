@@ -176,8 +176,9 @@ t.alignment = WD_ALIGN_PARAGRAPH.CENTER
 para("Cross-lingual Understanding of Official Documents\nin Arabic, German and English — reading, extracting and answering questions",
      size=14, align=WD_ALIGN_PARAGRAPH.CENTER, color=GREY)
 doc.add_paragraph()
-author = para("", bold_lead="Amer Al-Harahsheh", align=WD_ALIGN_PARAGRAPH.CENTER)
-author.runs[0].font.size = Pt(13)
+author = para("", bold_lead="Amer Harahsheh · Ahmed Alsaqer · Wesam Alkazaleh · Ibrahim Khalaf · Baker Mamon",
+              align=WD_ALIGN_PARAGRAPH.CENTER)
+author.runs[0].font.size = Pt(12.5)
 para("Project documentation · Natural Language Processing (project-based learning)",
      size=11.5, align=WD_ALIGN_PARAGRAPH.CENTER)
 para("OCR · Named-entity recognition · Retrieval-augmented generation · Large language models",
@@ -246,6 +247,25 @@ bullets([
     f"A tested, reproducible code base: {N_TESTS} unit tests, one Kaggle notebook per experiment, results stored as "
     "CSV files and figures in the repository.",
 ])
+
+heading("Team and roles", 2)
+para("Each member owned one stage of the pipeline — its code, its experiment and its tests — and worked on their "
+     "own GitHub branch; the branches were merged into AMNLP.")
+table(["Member", "Role", "Main files", "Branch"], [
+    ["Amer Harahsheh", "Team lead · answers (RAG + LLM)",
+     "app.py, idp_core/pipeline.py, idp_core/generation.py, experiments/qa.py (Exp. 4), documentation, slides, website",
+     "AMNLP"],
+    ["Ibrahim Khalaf", "OCR", "idp_core/ocr.py, idp_core/ocr_preprocessing.py, experiments/ocr_bench.py (Exp. 1)",
+     "Ibrahim"],
+    ["Wesam Alkazaleh", "Text preprocessing · rule-based extraction",
+     "idp_core/text_preprocessing.py, idp_core/extraction.py, idp_core/evaluation.py, sample documents",
+     "feature/wesam-preprocessing"],
+    ["Ahmed Alsaqer", "Named-entity recognition", "experiments/ner.py (Exp. 2): CRF, BiLSTM-CRF, mBERT, XLM-RoBERTa",
+     "feature/ahmed-ner"],
+    ["Baker Mamon", "Retrieval · data and metrics",
+     "idp_core/retrieval.py, experiments/retrieval.py (Exp. 3), experiments/data.py, experiments/metrics.py",
+     "feature/baker-retrieval"],
+], "Team members and their parts of the project.", widths=[3.0, 3.4, 7.0, 3.0])
 
 heading("Course concepts used", 1)
 para("The project applies the course material at every stage:")

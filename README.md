@@ -6,9 +6,9 @@
 
 **OCR · Named-Entity Recognition · Retrieval · LLM answers**
 
-NLP course project (project-based learning) · Amer Al-Harahsheh
+NLP course project (project-based learning)<br>**Amer Harahsheh · Ahmed Alsaqer · Wesam Alkazaleh · Ibrahim Khalaf · Baker Mamon**
 
-[Website](#-the-website) · [Results](#-results) · [Run it](#-run-it) · [Slides & documentation](#-slides-and-documentation)
+[Website](#-the-website) · [Results](#-results) · [Run it](#-run-it) · [Slides & documentation](#-slides-and-documentation) · [Team](#-team)
 
 <img src="docs/screenshots/website_home.jpg" alt="DocBridge website, home page" width="820">
 
@@ -156,6 +156,16 @@ The website's data: `python website/build_site.py`.
 word features, NER with IOB tags, rule-based matchers, bag of words, TF-IDF, BM25, Word2Vec (CBOW,
 Skip-gram), RNN/LSTM, CRF, transformers and contextual embeddings, text similarity, language models
 and retrieval-augmented generation.
+
+## 👥 Team
+
+| Member | Role | Main files | Branch |
+|---|---|---|---|
+| **Amer Harahsheh** | Team lead · answers (RAG + LLM) | `app.py`, `idp_core/pipeline.py`, `idp_core/generation.py`, `experiments/qa.py`, docs, website | `AMNLP` |
+| **Ibrahim Khalaf** | OCR | `idp_core/ocr.py`, `idp_core/ocr_preprocessing.py`, `experiments/ocr_bench.py` | `Ibrahim` |
+| **Wesam Alkazaleh** | Text preprocessing · rule-based extraction | `idp_core/text_preprocessing.py`, `idp_core/extraction.py`, `idp_core/evaluation.py` | `feature/wesam-preprocessing` |
+| **Ahmed Alsaqer** | Named-entity recognition | `experiments/ner.py` | `feature/ahmed-ner` |
+| **Baker Mamon** | Retrieval · data and metrics | `idp_core/retrieval.py`, `experiments/retrieval.py`, `experiments/data.py`, `experiments/metrics.py` | `feature/baker-retrieval` |
 
 ## 📄 Licence
 

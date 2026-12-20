@@ -56,6 +56,14 @@ function stat(slide, x, y, w, value, label, color = ORANGE) {
     valign: "top", isTextBox: true });
 }
 
+const TEAM = [
+  ["Amer Harahsheh", "Lead · RAG answers", "Pipeline and app, LLM answers (Exp. 4), documentation, slides, website", "AMNLP"],
+  ["Ibrahim Khalaf", "OCR", "Tesseract, EasyOCR, Qwen-VL, image preprocessing (Exp. 1)", "Ibrahim"],
+  ["Wesam Alkazaleh", "Preprocessing · rules", "Text cleaning, chunking, regex field extraction, sample documents", "feature/wesam-preprocessing"],
+  ["Ahmed Alsaqer", "NER", "CRF, BiLSTM-CRF, mBERT, XLM-RoBERTa, zero-shot (Exp. 2)", "feature/ahmed-ner"],
+  ["Baker Mamon", "Retrieval", "TF-IDF, BM25, Word2Vec, e5, BGE-M3, FAISS retriever (Exp. 3)", "feature/baker-retrieval"],
+];
+
 function content(title, notes) {
   const s = pres.addSlide({ masterName: "CONTENT" });
   s.addText(title, { placeholder: "title" });
@@ -79,7 +87,7 @@ function textBox(slide, text, opts) {
     { text: "   —   English · Deutsch · ", options: { color: WHITE } },
     { text: "العربية", options: { color: WHITE, rtlMode: true } },
   ], { x: 0.8, y: 3.7, w: 11.5, h: 0.6, fontFace: BODY, fontSize: 22, margin: 0, isTextBox: true });
-  s.addText("Amer Al-Harahsheh", { x: 0.8, y: 4.6, w: 11.5, h: 0.5, fontFace: BODY, fontSize: 20, bold: true,
+  s.addText(TEAM.map((m) => m[0]).join("  ·  "), { x: 0.8, y: 4.6, w: 11.5, h: 0.5, fontFace: BODY, fontSize: 18, bold: true,
     color: WHITE, margin: 0, isTextBox: true });
   s.addText("OCR · Named-entity recognition · Retrieval-augmented generation · LLMs\nNLP project-based learning",
     { x: 0.8, y: 5.4, w: 11.5, h: 0.8, fontFace: BODY, fontSize: 15, color: "A1A1AA", margin: 0, isTextBox: true });
@@ -123,6 +131,21 @@ function textBox(slide, text, opts) {
     card(s, x, 4.5, 3.8, 1.9);
     textBox(s, h, { x: x + 0.3, y: 4.7, w: 3.2, h: 0.5, fontFace: HEAD, fontSize: 20, bold: true, color: ORANGE });
     textBox(s, b, { x: x + 0.3, y: 5.25, w: 3.2, h: 1.0, fontSize: 15 });
+  });
+}
+
+{
+  const s = content("Five members, one pipeline",
+    "Each member owned one stage of the pipeline, its experiment and its tests, on their own GitHub branch; " +
+    "the branches were merged into AMNLP.");
+  TEAM.forEach(([name, role, what, branch], i) => {
+    const x = 0.6 + i * 2.45;
+    card(s, x, 1.55, 2.3, 4.9);
+    circle(s, x + 0.25, 1.85, 0.7, String(i + 1));
+    textBox(s, name, { x: x + 0.25, y: 2.75, w: 1.9, h: 0.8, fontFace: HEAD, fontSize: 17, bold: true, color: NAVY });
+    textBox(s, role, { x: x + 0.25, y: 3.55, w: 1.9, h: 0.75, fontSize: 14, bold: true, color: ORANGE });
+    textBox(s, what, { x: x + 0.25, y: 4.3, w: 1.9, h: 1.5, fontSize: 12, color: INK });
+    textBox(s, branch, { x: x + 0.25, y: 5.85, w: 1.9, h: 0.4, fontSize: 10, color: MUTED, fontFace: "Consolas" });
   });
 }
 
