@@ -1,15 +1,12 @@
-"""Multilingual dense retrieval: e5 embeddings + FAISS inner-product index."""
 import numpy as np
 
 from idp_core.text_preprocessing import chunk_text
 
-CHUNK_SIZE = 120  # words
+CHUNK_SIZE = 120
 CHUNK_OVERLAP = 20
 
 
 class E5Embedder:
-    """intfloat/multilingual-e5 sentence embeddings (normalised, with e5 prefixes)."""
-
     def __init__(self, model_name: str = "intfloat/multilingual-e5-base", device: str | None = None):
         from sentence_transformers import SentenceTransformer
 
@@ -25,8 +22,6 @@ class E5Embedder:
 
 
 class Retriever:
-    """Chunks documents, embeds them and finds the chunks most similar to a question."""
-
     def __init__(self, embedder):
         self.embedder = embedder
         self.index = None
@@ -37,12 +32,10 @@ class Retriever:
         return not self.chunks
 
     def clear(self) -> None:
-        """Forget all indexed documents."""
         self.index = None
         self.chunks = []
 
     def add_document(self, doc_id: str, text: str) -> int:
-        # Only whitespace is normalised: dates, codes, %, @ and currency signs must reach the LLM intact.
         pieces = chunk_text(" ".join(text.split()), CHUNK_SIZE, CHUNK_OVERLAP)
         if not pieces:
             return 0
